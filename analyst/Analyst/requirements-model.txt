@@ -1,3 +1,0 @@
--r requirements.txt
-# For the real-model workflow; choose a suitable CPU/CUDA wheel when needed.
-torch>=2.12.0
