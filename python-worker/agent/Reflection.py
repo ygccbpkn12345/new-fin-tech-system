@@ -1,22 +1,7 @@
+from services.weight_validation import normalized_weights
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 import json
-import re
-
-
-def _parse_router_weights(text):
-    candidate = re.sub(r"^```(?:json)?|```$", "", str(text).strip(), flags=re.MULTILINE).strip()
-    try:
-        data = json.loads(candidate)
-    except (json.JSONDecodeError, TypeError):
-        return {}
-    if not isinstance(data, dict):
-        return {}
-    return {
-        key: float(value)
-        for key, value in data.items()
-        if isinstance(value, (int, float))
-    }
 
 
 def create_semantic_gradient_descent_reflection(llm, memories):
@@ -25,6 +10,8 @@ def create_semantic_gradient_descent_reflection(llm, memories):
     """
 
     def memory_reflection_node(state) -> dict:
+        if state.get("outcome_unavailable"):
+            return {}
         curr_situation = "\n\n".join([
             f"【市场报告】{state.get('market_report', '')}",
             f"【新闻报告】{state.get('news_report', '')}",
@@ -77,6 +64,8 @@ def create_semantic_gradient_descent_reflection(llm, memories):
             "curr_situation": curr_situation,
             "router": router,
         })
+        suggested = normalized_weights(router_reflection, state)
+        router_reflection = json.dumps(suggested)
         router_memory = memories[0]
         memory_router = f"Situation Summary:\n{curr_situation}"
         router_memory.add_situations([(memory_router, router_reflection)])
@@ -142,7 +131,7 @@ def create_semantic_gradient_descent_reflection(llm, memories):
             "learned_beliefs": "\n".join(all_new_beliefs) if all_new_beliefs else "本次无显著信念更新。",
             "reflection_details": {
                 "routerReflection": router_reflection,
-                "routerWeights": _parse_router_weights(router_reflection),
+                "routerWeights": suggested,
                 "roleReflections": role_reflections,
             },
         }

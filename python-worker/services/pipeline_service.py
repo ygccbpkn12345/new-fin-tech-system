@@ -495,5 +495,7 @@ def run_reflection_pipeline(*, task_id: str, stock_code: str, analysis_date: str
     postprocessor = _POSTPROCESSORS.pop(task_id, None)
     if postprocessor is not None:
         return postprocessor()
+    if _use_real_model():
+        raise RuntimeError("真实分析的复盘上下文已失效，请重新分析")
     mock = _build_mock_result(stock_code, analysis_date)
     return {"reflection": mock.get("reflection", {}), "environmentSimulation": {}}

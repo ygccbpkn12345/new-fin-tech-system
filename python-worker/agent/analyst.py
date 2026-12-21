@@ -1,8 +1,8 @@
 from langchain_core.messages import ToolMessage
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
-from utils import Toolkit
-from langchain_openai import ChatOpenAI
-from config import get_config
+import os
+import utils
+from services.local_evidence import local_report
 from services.tool_conversation import run_tool_conversation
 
 
@@ -45,6 +45,8 @@ def create_analyst_node(llm, toolkit, system_message, tools, output_field):
 
     # 这是将作为图中节点执行的实际函数
     def analyst_node(state):
+        if os.getenv("ANALYST_LOCAL_EVIDENCE") == "true":
+            return {output_field: local_report(llm, utils.DATA_DIR, state, output_field)}
         prompt_with_data = prompt.partial(current_day=state["trade_date"], ticker=state["symbol"])
         chain = prompt_with_data | llm.bind_tools(tools)
         final_result = run_tool_conversation(
@@ -57,7 +59,8 @@ def create_analyst_node(llm, toolkit, system_message, tools, output_field):
             ),
         )
         report = final_result.content
-        print(report)
+        if not report.strip():
+            raise ValueError("分析师返回空报告")
         return {
             output_field: report,
         }

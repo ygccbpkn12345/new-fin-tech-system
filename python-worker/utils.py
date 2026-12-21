@@ -4,12 +4,10 @@ import pandas as pd
 import numpy as np
 import joblib
 import os
-import torch
 import akshare as ak
 from datetime import datetime
 from langchain.tools import tool
 from sklearn.preprocessing import MinMaxScaler
-from torch import nn
 import shutil
 import time
 import sys
@@ -86,7 +84,7 @@ def get_news(
     end_date = datetime.strptime(end_date, "%Y-%m-%d")
     # Filter data between the start and end dates (inclusive)
     filtered_data = data[
-        (data["Publish Time"] >= pd.to_datetime(start_date)) & (data["Publish Time"] <= pd.to_datetime(end_date))
+        (data["Publish Time"] >= pd.to_datetime(start_date)) & (data["Publish Time"] < pd.to_datetime(end_date) + pd.Timedelta(days=1))
         ]
     content_data = filtered_data[['Publish Time', 'Title']]
     with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", None):
@@ -111,9 +109,9 @@ def get_balance_sheet(
     )
 
     data = pd.read_csv(file_path, parse_dates=["统计截止日期"])
-    # Convert string type dates to date objects
-    start_date = datetime.strptime(start_date, "%Y-%m-%d")
-    # Filter data between the start and end dates (inclusive)
+    if "NOTICE_DATE" in data:
+        disclosed = pd.to_datetime(data["NOTICE_DATE"], errors="coerce").dt.normalize()
+        data = data[disclosed <= pd.Timestamp(start_date)]
     filtered_data = data[
         (data["统计截止日期"] <= pd.to_datetime(start_date))
         ]
@@ -144,9 +142,9 @@ def get_Cash_Flow_Statement(
     )
 
     data = pd.read_csv(file_path, parse_dates=["统计截止日期"])
-    # Convert string type dates to date objects
-    start_date = datetime.strptime(start_date, "%Y-%m-%d")
-    # Filter data between the start and end dates (inclusive)
+    if "NOTICE_DATE" in data:
+        disclosed = pd.to_datetime(data["NOTICE_DATE"], errors="coerce").dt.normalize()
+        data = data[disclosed <= pd.Timestamp(start_date)]
     filtered_data = data[
         (data["统计截止日期"] <= pd.to_datetime(start_date))
         ]
@@ -177,9 +175,9 @@ def get_Income_Statement(
     )
 
     data = pd.read_csv(file_path, parse_dates=["统计截止日期"])
-    # Convert string type dates to date objects
-    start_date = datetime.strptime(start_date, "%Y-%m-%d")
-    # Filter data between the start and end dates (inclusive)
+    if "NOTICE_DATE" in data:
+        disclosed = pd.to_datetime(data["NOTICE_DATE"], errors="coerce").dt.normalize()
+        data = data[disclosed <= pd.Timestamp(start_date)]
     filtered_data = data[
         (data["统计截止日期"] <= pd.to_datetime(start_date))
         ]
@@ -298,49 +296,6 @@ def get_akshare_data(
     return "\n\n".join(report_list)
 
 
-class GRUModel(nn.Module):
-    def __init__(self, input_size, hidden_size=64, num_layers=2, dropout=0.1):
-        super().__init__()
-        self.gru = nn.GRU(input_size=input_size, hidden_size=hidden_size,
-                          num_layers=num_layers, batch_first=True, dropout=dropout)
-        self.out = nn.Sequential(
-            nn.Linear(hidden_size, hidden_size//2),
-            nn.ReLU(),
-            nn.Linear(hidden_size//2, 1)
-        )
-
-    def forward(self, x):
-        # x: (B, seq_len, F)
-        out, h = self.gru(x)  # out: (B, seq_len, hidden)
-        last = out[:, -1, :]  # (B, hidden)
-        return self.out(last)  # (B, 1)
-
-
-class TransformerModel(nn.Module):
-    def __init__(self, input_size, d_model=64, nhead=4, num_layers=3, dim_feedforward=128, dropout=0.1):
-        super().__init__()
-        self.input_proj = nn.Linear(input_size, d_model)
-        encoder_layer = nn.TransformerEncoderLayer(d_model=d_model, nhead=nhead,
-                                                   dim_feedforward=dim_feedforward, dropout=dropout,
-                                                   activation='relu', batch_first=True)
-        self.transformer = nn.TransformerEncoder(encoder_layer, num_layers=num_layers)
-        self.pool = nn.AdaptiveAvgPool1d(1)  # we'll transpose to (B, d_model, seq_len) then pool
-        self.head = nn.Sequential(
-            nn.Linear(d_model, d_model//2),
-            nn.ReLU(),
-            nn.Linear(d_model//2, 1)
-        )
-
-    def forward(self, x):
-        # x: (B, seq_len, F)
-        x = self.input_proj(x)  # (B, seq_len, d_model)
-        x = self.transformer(x)  # (B, seq_len, d_model)
-        # pool over seq_len
-        x_t = x.permute(0, 2, 1)  # (B, d_model, seq_len)
-        pooled = self.pool(x_t).squeeze(-1)  # (B, d_model)
-        return self.head(pooled)  # (B,1)
-
-
 @tool
 def get_predication(
     symbol: Annotated[str, "ticker symbol of the company"],
@@ -396,6 +351,9 @@ def get_predication(
     scaled_features = feature_scaler.transform(features)
 
     X_input = scaled_features.reshape(1, look_window, len(feature_cols))
+    import torch
+    from services.prediction_models import GRUModel, TransformerModel
+
     X_tensor = torch.tensor(X_input, dtype=torch.float32)
 
 

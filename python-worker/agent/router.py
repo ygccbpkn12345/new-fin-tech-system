@@ -1,4 +1,4 @@
-import time
+from services.weight_validation import normalized_weights
 import json
 
 
@@ -67,7 +67,7 @@ def create_bayesian_contextual_gating_router(llm, memory):
         """
         response = llm.invoke(prompt)
         return {
-            "router": response.content,
+            "router": json.dumps(normalized_weights(response.content, state)),
         }
 
     return router_node

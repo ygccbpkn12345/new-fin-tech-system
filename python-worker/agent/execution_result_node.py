@@ -12,10 +12,13 @@ def execution_simulation_node(state) -> dict:
     action = action_match.group(1) if action_match else "观望"
     pos_match = re.search(r"仓位[：:]\s*\[?(\d+(?:\.\d+)?)%?\]?", decision_text)
     pos_pct = float(pos_match.group(1))if pos_match else 0.0
-    pos_pct = max(0.0, min(100.0, pos_pct))
+    if action == "观望" or not 0 < pos_pct <= 100:
+        action, pos_pct = "观望", 0.0
     position_ratio = pos_pct / 100.0
     # 获取真实涨跌幅
-    pct_change = get_price_change_from_csv(current_date_str, symbol)
+    next_date, pct_change = next_session_return(current_date_str, symbol)
+    if pct_change is None:
+        return {"actual_outcome": "", "cash": cash, "outcome_unavailable": True}
     if action == "买入":
         cash += cash * position_ratio * (pct_change / 100.0)
 
@@ -62,16 +65,23 @@ def execution_simulation_node(state) -> dict:
             outcome_description = "【无效波动】市场平盘，观望是正确的节省精力的方式。"
 
     return {
-        "actual_outcome": outcome_description,
+        "actual_outcome": f"{next_date} 收盘相对分析日收盘：{outcome_description}",
         "cash": cash,
     }
 
 
-def get_price_change_from_csv(current_date_str, symbol):
-    from utils import RESULT_DIR
+def next_session_return(current_date_str, symbol):
+    from utils import RESULT_DIR, DATA_DIR
+    from pathlib import Path
 
-    df_stock = pd.read_csv(f"{RESULT_DIR}/{symbol}.csv")
-    df_stock['date'] = pd.to_datetime(df_stock['date'])
-    current_date = pd.to_datetime(current_date_str).date()
-    pct_change = df_stock[df_stock['date'].dt.date == current_date]['pct_change']
-    return pct_change.item()
+    prices = pd.read_csv(Path(DATA_DIR) / "technical_indicators" / f"{symbol}.csv", dtype=str)
+    dates = pd.to_datetime(prices["date"], format="mixed", errors="coerce").dt.normalize()
+    next_day = dates[dates > pd.Timestamp(current_date_str)].min()
+    if pd.isna(next_day):
+        return None, None
+    returns = pd.read_csv(Path(RESULT_DIR) / f"{symbol}.csv", dtype=str)
+    parsed = pd.to_datetime(returns["date"], format="mixed", errors="coerce").dt.normalize()
+    values = pd.to_numeric(returns.loc[parsed == next_day, "pct_change"], errors="coerce")
+    if len(values) != 1 or pd.isna(values.iloc[0]):
+        return None, None
+    return next_day.date().isoformat(), float(values.iloc[0])

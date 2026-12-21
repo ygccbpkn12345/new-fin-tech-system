@@ -297,11 +297,10 @@ def _execute_pipeline(
         message = str(exc)
         if "Connection error" in message or "RemoteProtocolError" in message:
             message = (
-                "DeepSeek API 连接中断，请稍后重试。"
-                "若已在系统配置填写 apiKey，请确认与 .env 中 Key 一致且 base_url 为 https://api.deepseek.com。"
+                "模型服务连接失败，请检查配置的服务地址、端口及服务运行状态。"
             )
         elif "Authentication" in message or "401" in message:
-            message = "DeepSeek API Key 无效，请检查系统配置中的 apiKey 或服务器 .env。"
+            message = "模型服务认证失败，请检查系统配置中的 apiKey 或服务器 .env。"
         _finish_task(
             task_id,
             status="failed",
@@ -327,6 +326,12 @@ def _execute_postprocessing(task_id: str, stock_code: str, analysis_date: str, c
             if task is None:
                 return
             result = dict(task.get("result") or {})
+            if update.get("outcomeUnavailable"):
+                task["postprocessing"] = {
+                    "status": "not_applicable", "reason": "缺少下一交易日涨跌幅，无法复盘",
+                    "updatedAt": _utc_now_iso(),
+                }
+                return
             for field in ("reflection", "environmentSimulation"):
                 if field in update:
                     result[field] = update[field]

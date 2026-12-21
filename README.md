@@ -120,7 +120,7 @@ $env:BACKEND_USE_REAL_MODEL = 'true'
 .\scripts\start.ps1 -Service worker
 ```
 
-首次运行真实模型还需原工作流的 PyTorch、Chroma 记忆与完整资料。`python-worker/requirements-model.txt` 列出了模型环境入口。没有可靠来源的风险分数、持有期或历史权重返回 null，不作为真实计算指标展示。
+五分析师工作流依赖 Chroma 记忆和本地资料。仅可选的独立神经网络价格预测工具需要通过 `python-worker/requirements-model.txt` 安装 PyTorch。没有可靠来源的风险分数、持有期或历史权重返回 null，不作为真实计算指标展示。
 
 修改端口时同时配置 `WORKER_BASE_URL`（Java）、`WORKER_PORT`（Python）、`JAVA_API_BASE_URL`（Python 回调 Java）、`JAVA_API_URL`（Vue 代理）。默认值见 `.env.example`；该文件只是说明，脚本不会自动把它加载为全局环境。
 
@@ -198,3 +198,24 @@ uv pip compile python-worker/pyproject.toml --python 3.12 --universal --no-heade
 - **真实推理** 在 Worker 配置中提供自己的模型地址、模型名称和密钥，运行 `python-worker/.venv/Scripts/python.exe scripts/check_model.py`。脚本通过项目的聊天客户端发送一道算术题并验证输出，会消耗模型配额。不会自动运行多分析师流程。
 - **Docker** 在根目录运行 `docker build -t analyst-worker:verify python-worker`，使用 `docker run --rm -p 127.0.0.1:18010:8010 analyst-worker:verify` 启动。GitHub Actions 构建后检查依赖、健康接口和示例股票行情摘要。镜像不随构建发布。
 - **并发** 仅在连接全新一次性数据库的本机 Java 服务上使用。先启动 Worker 和 Java 服务并确认样例 000063 存在。运行 `python-worker/.venv/Scripts/python.exe scripts/load_test.py --disposable-port 18841`，端口替换为该测试服务端口。脚本要求会话列表为空，在 8、32、64 并发下每组发送 400 个请求，其中 20% 创建会话，其他查询会话、目录或行情。运行结束会留下 240 条会话用于重启核验。请勿连接业务库。压测不发起模型调用。
+
+### 运行本地 Qwen 多分析师集成测试
+
+此测试仅使用新项目的 Worker、样例数据和本机模型。默认的云端模型仍走工具调用。对于不支持调用工具的服务，显式设置 `ANALYST_LOCAL_EVIDENCE=true` 后，五位分析师直接接收本地数据切片。新闻按自然日截止，财报同时核对报表期和公告日。动量只读目标股票，无对标资产时不能验证联动。无资料的角色标记为不参与判断，路由权重置零，其余权重归一化。
+
+1. 安装项目依赖，准备 Node.js 22 和 Python 3.12。将本机 Qwen2.5-0.5B-Instruct 的 Q4_K_M GGUF 文件放到 `.runtime/llmtest/model.gguf`。模型和依赖不纳入 Git。首次使用 Chroma 可能需要下载默认嵌入模型。
+2. 在仓库根目录打开第一个终端，启动仅监听本机的测试适配器。脚本每次请求隔离上下文，单队列执行推理，使用语法约束限定字段格式、权重范围和操作选项。它不提供通用工具调用或流式对话。
+
+```powershell
+cd .runtime/llmtest
+npm install --no-audit --no-fund node-llama-cpp@3.14.5
+node ../../scripts/qwen_server.mjs
+```
+
+3. 出现 READY 后，在根目录的第二个终端运行测试。完成后使用 Ctrl+C 停止模型服务。
+
+```powershell
+.\python-worker\.venv\Scripts\python.exe scripts/check_qwen_workflow.py
+```
+
+脚本在独立目录中创建测试记忆与结果，通过 FastAPI 测试客户端发起 000063 的 2026-11-17 历史分析。验证 5 位分析师、路由、经理、风控、最终决策、下一交易日结果、路由复盘和 3 个角色的复盘。每次是独立单日任务，未达到七日周复盘条件。没有下一交易日数据时不生成复盘。收盘到下一收盘的比较不含交易成本或成交模拟。小模型的文本和权重仅用于流程验证。

@@ -89,14 +89,16 @@ def _ensure_preconditions(
         raise AnalysisPreconditionError(str(exc)) from exc
 
 
-def _parse_confidence(text: str) -> float:
+def _parse_confidence(text: str) -> float | None:
+    text = (text or "").replace("**", "").replace("置信度评分", "置信度")
     match = re.search(r"置信度[：:]\s*([0-9.]+)", text or "")
     if match:
         try:
-            return round(float(match.group(1)), 2)
+            value = float(match.group(1))
+            return round(value, 2) if 0 <= value <= 1 else None
         except ValueError:
             pass
-    return 0.5
+    return None
 
 
 def _parse_signal(text: str) -> str:
@@ -137,7 +139,8 @@ def _parse_action_fields(text: str) -> dict[str, str | float]:
     position_match = re.search(r"仓位[：:]\s*\[?(\d+(?:\.\d+)?)%?\]?", text or "")
 
     action = action_match.group(1) if action_match else "观望"
-    position = f"{position_match.group(1)}%" if position_match else "0%"
+    ratio = float(position_match.group(1)) if position_match else 0
+    position = f"{position_match.group(1)}%" if action == "买入" and 0 < ratio <= 100 else "0%"
 
     action_en = "Buy" if action == "买入" else "Hold"
     if action == "买入" and position != "0%":
@@ -156,9 +159,10 @@ def _parse_action_fields(text: str) -> dict[str, str | float]:
 
 def _load_technical_df(symbol: str, data_dir: Path) -> pd.DataFrame:
     path = data_dir / "technical_indicators" / f"{symbol}.csv"
-    df = pd.read_csv(path, parse_dates=["date"])
+    df = pd.read_csv(path)
     if "trade_date" in df.columns and "date" not in df.columns:
         df = df.rename(columns={"trade_date": "date"})
+    df["date"] = pd.to_datetime(df["date"].astype(str), format="mixed", errors="raise")
     return df.sort_values("date")
 
 
@@ -182,7 +186,7 @@ def _build_chart_data(symbol: str, analysis_date: str, data_dir: Path) -> list[d
     volume_col = _resolve_volume_column(df)
 
     end_date = pd.to_datetime(analysis_date)
-    filtered = df[df["date"] <= end_date].tail(30).copy()
+    filtered = df[df["date"] <= end_date].tail(39).copy()
     if filtered.empty:
         return []
 
@@ -213,7 +217,7 @@ def _build_chart_data(symbol: str, analysis_date: str, data_dir: Path) -> list[d
             }
         )
 
-    return chart_data
+    return chart_data[-30:]
 
 
 def _build_stock_info(
@@ -247,7 +251,11 @@ def _build_stock_info(
         change_percent = float(result.get("pct_change", 0.0))
         if "current_price" in result and pd.notna(result["current_price"]):
             current_price = float(result["current_price"])
-        change = round(current_price * change_percent / 100, 2)
+        previous = technical_df[technical_df["date"] < target_day]
+        if not previous.empty:
+            change = round(current_price - float(previous.iloc[-1][price_col]), 2)
+        elif change_percent > -100:
+            change = round(current_price * change_percent / (100 + change_percent), 2)
 
     volume_text = "--"
     if volume_col and pd.notna(tech.get(volume_col)):
@@ -299,7 +307,7 @@ def map_final_state_to_frontend(
                 "status": "completed" if report.strip() else "pending",
                 "signal": _parse_signal(report),
                 "confidence": _parse_confidence(report),
-                "routeWeight": round(weight, 2),
+                "routeWeight": weight,
                 "summary": _extract_summary(report),
                 "report": report or "暂无报告",
             }
@@ -314,16 +322,18 @@ def map_final_state_to_frontend(
                 "id": meta["id"],
                 "name": meta["routerName"],
                 "confidenceWeight": confidence,
-                "historicalWeight": round(max(final_weight - 0.05, 0.0), 2),
-                "finalWeight": round(final_weight, 2),
+                "historicalWeight": None,
+                "finalWeight": final_weight,
             }
         )
 
     investment_plan = str(final_state.get("investment_plan", "") or "")
     risk_plan = str(final_state.get("risk_plan", "") or "")
     final_decision_text = str(final_state.get("final_decision", "") or "")
+    manager_fields = _parse_action_fields(investment_plan)
     action_fields = _parse_action_fields(final_decision_text or investment_plan)
 
+    scores = [a["confidence"] for a in analysts if a["confidence"] is not None]
     payload = {
         "stock": _build_stock_info(symbol, stock_code, analysis_date, data_dir, result_dir),
         "chartData": _build_chart_data(symbol, analysis_date, data_dir),
@@ -335,9 +345,9 @@ def map_final_state_to_frontend(
                 {
                     "name": "经理决策分支",
                     "condition": "综合五位分析师报告与路由权重",
-                    "score": "+5" if action_fields["action"] != "观望" else "0",
-                    "action": action_fields["action"],
-                    "position": action_fields["position"],
+                    "score": None,
+                    "action": manager_fields["action"],
+                    "position": manager_fields["position"],
                 }
             ],
             "preReflection": [
@@ -353,23 +363,20 @@ def map_final_state_to_frontend(
             "risks": [
                 {
                     "type": "风控审计",
-                    "level": "medium",
+                    "level": None,
                     "description": _extract_summary(risk_plan, 300),
                     "mitigation": "请参考完整风控报告执行仓位与止损约束。",
                 }
             ],
-            "high": 0,
-            "medium": 1 if risk_plan else 0,
-            "low": 0,
+            "high": None,
+            "medium": None,
+            "low": None,
         },
         "finalDecision": {
             **action_fields,
-            "confidence": round(
-                sum(item["confidence"] for item in analysts) / max(len(analysts), 1),
-                2,
-            ),
-            "riskScore": 40,
-            "holdingPeriod": "1-3 个月",
+            "confidence": round(sum(scores) / len(scores), 2) if scores else None,
+            "riskScore": None,
+            "holdingPeriod": None,
             "targetPrice": "--",
             "stopLoss": "--",
             "coreReason": _extract_summary(final_decision_text or investment_plan, 300),
@@ -431,13 +438,6 @@ def run_full_analysis(
     crawl_url = config.get("crawl_url", "https://finance.eastmoney.com/")
     tushare_token = config.get("tushare_token", "")
     
-    print(f"📊 当前数据源: {data_source}")
-    if data_source == "baostock":
-        print(f"   🌐 爬虫源: Baostock")
-    elif data_source == "tushare":
-        print(f"   🔗 Tushare Token: {tushare_token[:8] + '...' if tushare_token else '未配置'}")
-    
-    # ================================================================
     # 根据 data_source 获取数据
     # ================================================================
     
@@ -608,6 +608,8 @@ def run_full_analysis(
                 apply_data_paths(paths["data_dir"], paths["result"])
                 try:
                     completed_state = postprocess(dict(main_state))
+                    if completed_state.get("outcome_unavailable"):
+                        return {"outcomeUnavailable": True}
                     mapped = map_final_state_to_frontend(
                         completed_state, stock_code, analysis_date,
                         runtime_config=runtime_view,
