@@ -31,6 +31,22 @@ jobs:
       - run: npm --prefix frontend run build
       - run: mvn -B -f backend/pom.xml verify
       - run: python -m pip install -r python-worker/requirements.lock ruff==0.15.1
-      - run: ruff check python-worker
-      - run: ruff format --check python-worker/services/data_catalog.py python-worker/tests/test_data_catalog.py scripts/worker.py
+      - run: ruff check python-worker scripts/check_model.py scripts/load_test.py
+      - run: ruff format --check python-worker/services/data_catalog.py python-worker/tests/test_data_catalog.py scripts/worker.py scripts/check_model.py scripts/load_test.py
       - run: python scripts/worker.py test
+  worker-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Worker and check Python dependencies
+        run: |
+          docker build -t analyst-worker:verify python-worker
+          docker run --rm analyst-worker:verify python -m pip check
+      - name: Start container and verify health and real sample data
+        run: |
+          set -eu
+          docker run -d --name worker -p 127.0.0.1:18010:8010 analyst-worker:verify
+          trap 'docker logs worker; docker rm -f worker' EXIT
+          curl --retry 20 --retry-delay 2 --retry-all-errors --max-time 5 -fsS http://127.0.0.1:18010/internal/health | jq -e '.instanceId and .analysisMode == "mock"'
+          curl -fsS 'http://127.0.0.1:18010/api/data/datasets?stockCode=000063&dataType=technical_indicators' | jq -e '.items[0].recentQuotes | length == 2'

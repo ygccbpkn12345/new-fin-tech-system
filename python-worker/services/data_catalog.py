@@ -139,7 +139,32 @@ def preview(code, data_type, date_from=None, date_to=None, page=1, size=20):
             raise ValueError()
     except ValueError:
         raise HTTPException(422, "日期范围无效")
-    frame = read_frame(location(code, data_type))
+    path = location(code, data_type)
+    if (
+        data_type == "technical_indicators"
+        and not date_from
+        and not date_to
+        and page == 1
+        and size == 100
+    ):
+        try:
+            stat = path.stat()
+        except FileNotFoundError:
+            raise HTTPException(404, "尚无此类数据，请先抓取或上传") from None
+        if stat.st_size <= 1024 * 1024:
+            version = (stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+            return _chart_page(path, code, version)
+    return _read_page(path, code, data_type, date_from, date_to, page, size)
+
+
+@lru_cache(maxsize=32)
+def _chart_page(path, code, version):
+    # Cache only the fixed chart request. Arbitrary filters must not fill the cache.
+    return _read_page(path, code, "technical_indicators", None, None, 1, 100)
+
+
+def _read_page(path, code, data_type, date_from, date_to, page, size):
+    frame = read_frame(path)
     dates = date_values(frame, data_type)
     mask = pd.Series(True, index=frame.index)
     if date_from:

@@ -158,3 +158,24 @@ def test_catalog_limits_reads_and_invalidates_on_replacement(data_paths, monkeyp
     reads[0].write_text("date,current_price\n2025-01-04,4\n")
     assert page()["items"][0]["recentQuotes"] == [{"date": "2025-01-04", "current_price": "4"}]
     assert len(reads) == 11
+
+
+def test_chart_cache_refresh_and_filter_isolation(data_paths, monkeypatch):
+    path = write(data_paths, "technical_indicators", "000063", "date,close\n2025-01-01,1\n")
+    url = "/api/data/datasets/000063/technical_indicators/rows?size=100"
+    calls = []
+    original = data_catalog.read_frame
+
+    def track(path):
+        calls.append(path)
+        return original(path)
+
+    monkeypatch.setattr(data_catalog, "read_frame", track)
+    for _ in range(2):
+        assert client.get(url).json()["items"][0]["close"] == "1"
+    assert len(calls) == 1
+    assert client.get(url + "&dateFrom=2025-02-01").json()["total"] == 0
+    path.write_text("date,close\n2025-01-02,20\n")
+    assert client.get(url).json()["items"][0]["close"] == "20"
+    path.unlink()
+    assert client.get(url).status_code == 404

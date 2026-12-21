@@ -191,3 +191,10 @@ ruff format --check python-worker/services/data_catalog.py python-worker/tests/t
 ```powershell
 uv pip compile python-worker/pyproject.toml --python 3.12 --universal --no-header --no-annotate -o python-worker/requirements.lock
 ```
+
+## 集成验证
+
+- **MySQL** 使用单独测试实例，配置 `MYSQL_INTEGRATION=true`、`MYSQL_TEST_USERNAME`、`MYSQL_TEST_PASSWORD`、`MYSQL_TEST_PORT`（默认 3306）。在 backend 目录运行 `mvn verify`。迁移测试创建随机数据库，完成后删除该库。
+- **真实推理** 在 Worker 配置中提供自己的模型地址、模型名称和密钥，运行 `python-worker/.venv/Scripts/python.exe scripts/check_model.py`。脚本通过项目的聊天客户端发送一道算术题并验证输出，会消耗模型配额。不会自动运行多分析师流程。
+- **Docker** 在根目录运行 `docker build -t analyst-worker:verify python-worker`，使用 `docker run --rm -p 127.0.0.1:18010:8010 analyst-worker:verify` 启动。GitHub Actions 构建后检查依赖、健康接口和示例股票行情摘要。镜像不随构建发布。
+- **并发** 仅在连接全新一次性数据库的本机 Java 服务上使用。先启动 Worker 和 Java 服务并确认样例 000063 存在。运行 `python-worker/.venv/Scripts/python.exe scripts/load_test.py --disposable-port 18841`，端口替换为该测试服务端口。脚本要求会话列表为空，在 8、32、64 并发下每组发送 400 个请求，其中 20% 创建会话，其他查询会话、目录或行情。运行结束会留下 240 条会话用于重启核验。请勿连接业务库。压测不发起模型调用。

@@ -20,7 +20,10 @@ class MySqlMigrationTest {
     String password = System.getenv("MYSQL_TEST_PASSWORD");
     String schema =
       "analyst_refactor_check_" + UUID.randomUUID().toString().replace("-", "");
-    String base = "jdbc:mysql://127.0.0.1:3306/";
+    int port = Integer.parseInt(
+      System.getenv().getOrDefault("MYSQL_TEST_PORT", "3306")
+    );
+    String base = "jdbc:mysql://127.0.0.1:" + port + "/";
     String options =
       "?useUnicode=true&characterEncoding=utf8&connectionTimeZone=UTC";
     try (
