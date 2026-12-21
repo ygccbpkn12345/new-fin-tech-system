@@ -7,6 +7,17 @@
 .runtime/
 *.log
 **/.env
+**/.env.*
+!**/.env.example
+**/database.properties
+*.mv.db
+*.trace.db
+*.pem
+*.key
+.idea/
+.vscode/
+python-worker/data/**
+python-worker/result/**
 **/server_runtime_config.json
 **/algorithm_registry.json
 python-worker/data_cache/

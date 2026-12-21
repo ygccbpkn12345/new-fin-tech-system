@@ -19,3 +19,18 @@ test('daily change uses the preceding available close and requires a positive de
 test('moving averages have no lookahead and preserve warmup gaps', () => {
   assert.deepEqual(average([1,2,3,4].map(close => ({close})), 3), [null,null,2,3]);
 });
+
+test('quotes accept worker price aliases and keep close as the preferred field', () => {
+  const rows = [
+    { date: '2026-01-01', price: '10' },
+    { date: '2026-01-02', current_price: '11' },
+    { date: '2026-01-03', close: '12', price: '13' }
+  ];
+  assert.deepEqual(bars(rows).map(p => p.close), [10, 11, 12]);
+});
+
+test('calendar dates normalize before sorting and deduplication', () => {
+  const rows = ['2026/1/2', '2026-02-30', '2024/02/29', '2026-01-02 15:00:00', '2025-02-29', '20260103'];
+  assert.deepEqual(bars(rows.map(date => ({ date, close: 10 }))).map(p => p.date),
+    ['2024-02-29', '2026-01-02', '2026-01-03']);
+});
