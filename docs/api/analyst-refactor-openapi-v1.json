@@ -1,0 +1,6937 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "智慧金融系统·智能分析平台重构API",
+    "version": "1.0.0",
+    "description": "智能分析平台 Vue→Java v1 契约；Python 负责执行，回测平台不改。演示链路与验证范围见 README，示例不是实际行情。"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8080/api/v1",
+      "description": "Java 本地开发地址"
+    }
+  ],
+  "security": [],
+  "tags": [
+    {
+      "name": "系统"
+    },
+    {
+      "name": "股票与数据"
+    },
+    {
+      "name": "分析任务"
+    },
+    {
+      "name": "报告与反思"
+    },
+    {
+      "name": "聊天会话"
+    },
+    {
+      "name": "算法工具"
+    },
+    {
+      "name": "系统配置"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "get_health",
+        "tags": [
+          "系统"
+        ],
+        "summary": "依赖健康检查",
+        "description": "Java正常但Python/数据库不可达返回200和DEGRADED；不包含连接串和凭据。",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "OK"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Health"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "description": "RFC3339 UTC",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId",
+                    "timestamp"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "OK",
+                  "message": "成功",
+                  "data": {
+                    "status": "UP",
+                    "service": "analyst-api",
+                    "version": "1.0.0",
+                    "dependencies": [
+                      {
+                        "name": "database",
+                        "status": "UP",
+                        "message": null
+                      },
+                      {
+                        "name": "analysisWorker",
+                        "status": "UP",
+                        "message": null
+                      }
+                    ]
+                  },
+                  "requestId": "req-example-001",
+                  "timestamp": "2026-12-04T03:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "x-priority": "P0",
+        "x-legacy-mapping": "GET /api/health；新增Java依赖状态"
+      }
+    },
+    "/stocks": {
+      "get": {
+        "operationId": "get_stocks",
+        "tags": [
+          "股票与数据"
+        ],
+        "summary": "查询已有股票",
+        "description": "仅查询已准备本地资料的股票，不是全市场证券搜索。keyword按代码/名称包含匹配；推荐优先、代码升序。",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "description": "",
+              "default": 1,
+              "minimum": 1
+            },
+            "description": "",
+            "required": false
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "description": "",
+              "default": 20,
+              "minimum": 1,
+              "maximum": 100
+            },
+            "description": "",
+            "required": false
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "description": "",
+              "maxLength": 100
+            },
+            "description": "",
+            "required": false
+          },
+          {
+            "name": "available",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "description": ""
+            },
+            "description": "",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "OK"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StockPage"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "description": "RFC3339 UTC",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId",
+                    "timestamp"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "OK",
+                  "message": "成功",
+                  "data": {
+                    "items": [
+                      {
+                        "stockCode": "000063",
+                        "stockName": "中兴通讯",
+                        "hasTechnicalData": true,
+                        "hasNewsData": true,
+                        "hasFundamentalData": true,
+                        "hasResultData": true,
+                        "hasTrainMemory": false,
+                        "hasTestMemory": true,
+                        "available": true,
+                        "recommended": true,
+                        "missing": [],
+                        "message": "协议示例：文件级检查通过，仍需核对日期与资料质量"
+                      }
+                    ],
+                    "page": 1,
+                    "size": 20,
+                    "total": 1
+                  },
+                  "requestId": "req-example-001",
+                  "timestamp": "2026-12-04T03:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Error504"
+          }
+        },
+        "x-priority": "P0",
+        "x-legacy-mapping": "GET /api/symbols；Java搜索与分页"
+      }
+    },
+    "/stocks/{stockCode}/data-status": {
+      "get": {
+        "operationId": "get_stocks_stockCode_data_status",
+        "tags": [
+          "股票与数据"
+        ],
+        "summary": "查询资料状态",
+        "description": "合法代码但资料不存在返回200和available=false，不是服务器故障。",
+        "parameters": [
+          {
+            "name": "stockCode",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "description": "六位A股代码，保留前导零",
+              "pattern": "^\\d{6}$"
+            },
+            "description": "",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "OK"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StockDataStatus"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "description": "RFC3339 UTC",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId",
+                    "timestamp"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "OK",
+                  "message": "成功",
+                  "data": {
+                    "stockCode": "000063",
+                    "stockName": "中兴通讯",
+                    "hasTechnicalData": true,
+                    "hasNewsData": true,
+                    "hasFundamentalData": true,
+                    "hasResultData": true,
+                    "hasTrainMemory": false,
+                    "hasTestMemory": true,
+                    "available": true,
+                    "recommended": true,
+                    "missing": [],
+                    "message": "协议示例：文件级检查通过，仍需核对日期与资料质量"
+                  },
+                  "requestId": "req-example-001",
+                  "timestamp": "2026-12-04T03:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Error504"
+          }
+        },
+        "x-priority": "P0",
+        "x-legacy-mapping": "GET /api/symbols/{symbol}/data-status"
+      }
+    },
+    "/stocks/{stockCode}/available-dates": {
+      "get": {
+        "operationId": "get_stocks_stockCode_available_dates",
+        "tags": [
+          "股票与数据"
+        ],
+        "summary": "查询可分析日期",
+        "description": "技术数据与result日期交集，升序；缺基础文件422 DATA_NOT_READY，交集为空返回200空数组。",
+        "parameters": [
+          {
+            "name": "stockCode",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "description": "六位A股代码，保留前导零",
+              "pattern": "^\\d{6}$"
+            },
+            "description": "",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "OK"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AvailableDates"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "description": "RFC3339 UTC",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId",
+                    "timestamp"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "OK",
+                  "message": "成功",
+                  "data": {
+                    "stockCode": "000063",
+                    "stockName": "中兴通讯",
+                    "dates": [
+                      "2025-11-27",
+                      "2025-11-28"
+                    ],
+                    "count": 2
+                  },
+                  "requestId": "req-example-001",
+                  "timestamp": "2026-12-04T03:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Error504"
+          }
+        },
+        "x-priority": "P0",
+        "x-legacy-mapping": "GET /api/symbols/{symbol}/available-dates；旧缺文件404映射422"
+      }
+    },
+    "/data/uploads": {
+      "post": {
+        "operationId": "post_data_uploads",
+        "tags": [
+          "股票与数据"
+        ],
+        "summary": "上传分析资料",
+        "description": "multipart/form-data。单文件20MiB；CSV按类型校验必需列；ZIP只用于记忆库，解压总量200MiB并校验结构。成功返回资料状态，不返回服务器绝对路径。",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "description": "",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "description": "创建幂等键；同键异参409",
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "OK"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UploadReceipt"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "description": "RFC3339 UTC",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId",
+                    "timestamp"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Error504"
+          }
+        },
+        "x-priority": "P2",
+        "x-legacy-mapping": "POST /api/data/upload；stockCode→symbol",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/data/fetch-jobs": {
+      "post": {
+        "operationId": "post_data_fetch_jobs",
+        "tags": [
+          "股票与数据"
+        ],
+        "summary": "创建资料抓取任务",
+        "description": "Java新增异步记录，202表示已接收。开始日期≤结束日期≤上海当天；不从本请求接收凭据。抓取会更新本地资料，页面应明确提示。",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "description": "",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "description": "创建幂等键；同键异参409",
+            "required": true
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "OK"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FetchJob"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "description": "RFC3339 UTC",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId",
+                    "timestamp"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "OK",
+                  "message": "成功",
+                  "data": {
+                    "jobId": "33333333-3333-4333-8333-333333333333",
+                    "stockCode": "000063",
+                    "dataSource": "baostock",
+                    "startDate": "2025-11-01",
+                    "endDate": "2025-11-28",
+                    "status": "RUNNING",
+                    "result": null,
+                    "errorCode": null,
+                    "errorMessage": null,
+                    "createdAt": "2026-12-04T03:00:00Z",
+                    "updatedAt": "2026-12-04T03:00:00Z"
+                  },
+                  "requestId": "req-example-001",
+                  "timestamp": "2026-12-04T03:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-priority": "P1",
+        "x-legacy-mapping": "POST /api/data/fetch；Java异步包装",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FetchCreate"
+              },
+              "example": {
+                "stockCode": "000063",
+                "startDate": "2025-11-01",
+                "endDate": "2025-11-28",
+                "dataSource": "baostock"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "get_data_fetch_jobs",
+        "tags": [
+          "股票与数据"
+        ],
+        "summary": "List fetch history",
+        "description": "Persistent fetch tasks. Available while the worker is offline.",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "description": "",
+              "default": 1,
+              "minimum": 1
+            },
+            "description": "",
+            "required": false
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "description": "",
+              "default": 20,
+              "minimum": 1,
+              "maximum": 100
+            },
+            "description": "",
+            "required": false
+          },
+          {
+            "name": "stockCode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{6}$"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SUBMITTING",
+                "RUNNING",
+                "SUCCEEDED",
+                "PARTIAL",
+                "FAILED",
+                "UNKNOWN"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "OK"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FetchJobPage"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "description": "RFC3339 UTC",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId",
+                    "timestamp"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      }
+    },
+    "/data/fetch-jobs/{jobId}": {
+      "get": {
+        "operationId": "get_data_fetch_jobs_jobId",
+        "tags": [
+          "股票与数据"
+        ],
+        "summary": "查询抓取任务",
+        "description": "建议2秒轮询；终态停止。成功仍须检查dataStatus，tushare路径不一定补齐新闻和财报。",
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "description": "Java公开ID，不等于Python内部ID",
+              "format": "uuid"
+            },
+            "description": "",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "OK"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FetchJob"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "description": "RFC3339 UTC",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId",
+                    "timestamp"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "OK",
+                  "message": "成功",
+                  "data": {
+                    "jobId": "33333333-3333-4333-8333-333333333333",
+                    "stockCode": "000063",
+                    "dataSource": "baostock",
+                    "startDate": "2025-11-01",
+                    "endDate": "2025-11-28",
+                    "status": "RUNNING",
+                    "result": null,
+                    "errorCode": null,
+                    "errorMessage": null,
+                    "createdAt": "2026-12-04T03:00:00Z",
+                    "updatedAt": "2026-12-04T03:00:00Z"
+                  },
+                  "requestId": "req-example-001",
+                  "timestamp": "2026-12-04T03:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "x-priority": "P1",
+        "x-legacy-mapping": "Java新增，无直接旧接口"
+      }
+    },
+    "/analyses": {
+      "post": {
+        "operationId": "post_analyses",
+        "tags": [
+          "分析任务"
+        ],
+        "summary": "创建分析任务",
+        "description": "先校验本地资料和日期，省略dataSource取配置；不接收每请求密钥或服务器路径。模型模式以实际结果为准。同键同参返回首次资源；同股票同日期不同键已有运行任务时409 ANALYSIS_ALREADY_RUNNING。",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "description": "",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "description": "创建幂等键；同键异参409",
+            "required": true
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "OK"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AnalysisTask"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "description": "RFC3339 UTC",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId",
+                    "timestamp"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "OK",
+                  "message": "成功",
+                  "data": {
+                    "analysisId": "11111111-1111-4111-8111-111111111111",
+                    "stockCode": "000063",
+                    "stockName": "中兴通讯",
+                    "analysisDate": "2025-11-28",
+                    "dataSource": "local_file",
+                    "analysisMode": "unknown",
+                    "status": "RUNNING",
+                    "progress": 0,
+                    "currentNode": "init",
+                    "currentStep": 0,
+                    "modules": [],
+                    "reflectionStatus": "PENDING",
+                    "resultAvailable": false,
+                    "errorCode": null,
+                    "errorMessage": null,
+                    "createdAt": "2026-12-04T03:00:00Z",
+                    "updatedAt": "2026-12-04T03:00:00Z"
+                  },
+                  "requestId": "req-example-001",
+                  "timestamp": "2026-12-04T03:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-priority": "P0",
+        "x-legacy-mapping": "POST /api/analyze/start；Java任务记录、幂等和公开ID",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalysisCreate"
+              },
+              "example": {
+                "stockCode": "000063",
+                "analysisDate": "2025-11-28",
+                "dataSource": "local_file"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "get_analyses",
+        "tags": [
+          "分析任务"
+        ],
+        "summary": "分页查询分析历史",
+        "description": "查询Java持久化记录，createdAt降序、analysisId升序。keyword匹配代码/名称，日期筛选包含两端，不自动导入浏览器历史。",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "description": "",
+              "default": 1,
+              "minimum": 1
+            },
+            "description": "",
+            "required": false
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "description": "",
+              "default": 20,
+              "minimum": 1,
+              "maximum": 100
+            },
+            "description": "",
+            "required": false
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "description": "",
+              "maxLength": 100
+            },
+            "description": "",
+            "required": false
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "description": "",
+              "enum": [
+                "SUBMITTING",
+                "RUNNING",
+                "COMPLETED",
+                "FAILED",
+                "UNKNOWN",
+                "INTERRUPTED"
+              ]
+            },
+            "description": "",
+            "required": false
+          },
+          {
+            "name": "analysisMode",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "description": "执行前unknown；mock为演示；model为实际调用模型",
+              "enum": [
+                "unknown",
+                "mock",
+                "model"
+              ]
+            },
+            "description": "",
+            "required": false
+          },
+          {
+            "name": "dateFrom",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "description": "上海业务日期",
+              "format": "date"
+            },
+            "description": "",
+            "required": false
+          },
+          {
+            "name": "dateTo",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "description": "上海业务日期",
+              "format": "date"
+            },
+            "description": "",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "OK"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AnalysisPage"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "description": "RFC3339 UTC",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId",
+                    "timestamp"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "OK",
+                  "message": "成功",
+                  "data": {
+                    "items": [
+                      {
+                        "analysisId": "11111111-1111-4111-8111-111111111111",
+                        "stockCode": "000063",
+                        "stockName": "中兴通讯",
+                        "analysisDate": "2025-11-28",
+                        "dataSource": "local_file",
+                        "analysisMode": "unknown",
+                        "status": "RUNNING",
+                        "progress": 0,
+                        "currentNode": "init",
+                        "currentStep": 0,
+                        "modules": [],
+                        "reflectionStatus": "PENDING",
+                        "resultAvailable": false,
+                        "errorCode": null,
+                        "errorMessage": null,
+                        "createdAt": "2026-12-04T03:00:00Z",
+                        "updatedAt": "2026-12-04T03:00:00Z"
+                      }
+                    ],
+                    "page": 1,
+                    "size": 20,
+                    "total": 1
+                  },
+                  "requestId": "req-example-001",
+                  "timestamp": "2026-12-04T03:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "x-priority": "P1",
+        "x-legacy-mapping": "Java新增，无直接旧接口"
+      }
+    },
+    "/analyses/{analysisId}": {
+      "get": {
+        "operationId": "get_analyses_analysisId",
+        "tags": [
+          "分析任务"
+        ],
+        "summary": "查询任务与已完成模块",
+        "description": "读取Java状态并协调同步；建议2秒轮询。UNKNOWN禁止自动重提，Python任务丢失标记INTERRUPTED。关闭页面不取消任务。",
+        "parameters": [
+          {
+            "name": "analysisId",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "description": "Java公开ID，不等于Python内部ID",
+              "format": "uuid"
+            },
+            "description": "",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "OK"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AnalysisTask"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "description": "RFC3339 UTC",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId",
+                    "timestamp"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "OK",
+                  "message": "成功",
+                  "data": {
+                    "analysisId": "11111111-1111-4111-8111-111111111111",
+                    "stockCode": "000063",
+                    "stockName": "中兴通讯",
+                    "analysisDate": "2025-11-28",
+                    "dataSource": "local_file",
+                    "analysisMode": "unknown",
+                    "status": "RUNNING",
+                    "progress": 0,
+                    "currentNode": "init",
+                    "currentStep": 0,
+                    "modules": [],
+                    "reflectionStatus": "PENDING",
+                    "resultAvailable": false,
+                    "errorCode": null,
+                    "errorMessage": null,
+                    "createdAt": "2026-12-04T03:00:00Z",
+                    "updatedAt": "2026-12-04T03:00:00Z"
+                  },
+                  "requestId": "req-example-001",
+                  "timestamp": "2026-12-04T03:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "410": {
+            "$ref": "#/components/responses/Error410"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "x-priority": "P0",
+        "x-legacy-mapping": "GET /api/analyze/status/{task_id}；Java模块快照"
+      },
+      "delete": {
+        "operationId": "delete_analyses_analysisId",
+        "tags": [
+          "分析任务"
+        ],
+        "summary": "删除历史展示记录",
+        "description": "逻辑归档，不是取消；主任务与反思均终止后才允许，否则409 RESOURCE_BUSY。保留会话引用，不删Python记忆或数据。重复删除204，后续读取410。",
+        "parameters": [
+          {
+            "name": "analysisId",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "description": "Java公开ID，不等于Python内部ID",
+              "format": "uuid"
+            },
+            "description": "",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "成功，无响应体"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "x-priority": "P2",
+        "x-legacy-mapping": "Java新增，无直接旧接口"
+      }
+    },
+    "/analyses/{analysisId}/result": {
+      "get": {
+        "operationId": "get_analyses_analysisId_result",
+        "tags": [
+          "分析任务"
+        ],
+        "summary": "读取主分析报告",
+        "description": "报告快照已提交才200；未就绪、失败、状态不确定或中断均409并给具体业务码。反思单独读取，不阻塞主报告。",
+        "parameters": [
+          {
+            "name": "analysisId",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "description": "Java公开ID，不等于Python内部ID",
+              "format": "uuid"
+            },
+            "description": "",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "OK"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AnalysisReport"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "description": "RFC3339 UTC",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId",
+                    "timestamp"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "OK",
+                  "message": "成功",
+                  "data": {
+                    "analysisId": "11111111-1111-4111-8111-111111111111",
+                    "reportVersion": 1,
+                    "stockCode": "000063",
+                    "analysisDate": "2025-11-28",
+                    "analysisMode": "mock",
+                    "generatedAt": "2026-12-04T03:00:00Z",
+                    "stock": {
+                      "stockCode": "000063",
+                      "stockName": "中兴通讯",
+                      "analysisDate": "2025-11-28",
+                      "currentPrice": null,
+                      "changePercent": null,
+                      "high": null,
+                      "low": null,
+                      "volumeText": null
+                    },
+                    "chartData": [],
+                    "analysts": [],
+                    "routerWeights": [],
+                    "managerDecision": {
+                      "summary": "示例方案",
+                      "rawText": null,
+                      "action": "HOLD",
+                      "positionRatio": 0
+                    },
+                    "riskAssessment": {
+                      "summary": "示例风险",
+                      "rawText": null,
+                      "keyRisks": []
+                    },
+                    "finalDecision": {
+                      "action": "HOLD",
+                      "positionRatio": 0,
+                      "confidence": 0.5,
+                      "confidenceSource": "MOCK",
+                      "riskScore": null,
+                      "holdingPeriod": null,
+                      "targetPrice": null,
+                      "stopLoss": null,
+                      "coreReason": "协议示例：资料矛盾，暂观望",
+                      "keyRisks": [],
+                      "rawText": null
+                    },
+                    "warnings": [
+                      "全部为协议演示，不代表该股票实际情况"
+                    ]
+                  },
+                  "requestId": "req-example-001",
+                  "timestamp": "2026-12-04T03:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "410": {
+            "$ref": "#/components/responses/Error410"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "x-priority": "P0",
+        "x-legacy-mapping": "GET /api/analyze/result/{task_id}；Java规范化与持久化"
+      }
+    },
+    "/analyses/{analysisId}/events": {
+      "get": {
+        "operationId": "get_analyses_analysisId_events",
+        "tags": [
+          "分析任务"
+        ],
+        "summary": "订阅分析SSE",
+        "description": "text/event-stream，不用JSON成功包裹。Java事件先持久化再发；主任务终态后关闭，反思另行轮询。",
+        "parameters": [
+          {
+            "name": "analysisId",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "description": "Java公开ID，不等于Python内部ID",
+              "format": "uuid"
+            },
+            "description": "",
+            "required": true
+          },
+          {
+            "name": "Last-Event-ID",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "description": "",
+              "pattern": "^\\d+$"
+            },
+            "description": "Java事件ID，优先于query",
+            "required": false
+          },
+          {
+            "name": "afterEventId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "description": "",
+              "default": 0,
+              "minimum": 0
+            },
+            "description": "首次恢复游标",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "SSE事件，data符合AnalysisEvent",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string",
+                  "description": ""
+                },
+                "example": "id: 1\nevent: module_completed\ndata: {\"analysisId\": \"11111111-1111-4111-8111-111111111111\", \"eventId\": 1, \"eventType\": \"module_completed\", \"occurredAt\": \"2026-12-04T03:00:00Z\", \"status\": \"RUNNING\", \"progress\": null, \"module\": \"market_analyst\", \"moduleResult\": {\"market_report\": \"协议示例\"}, \"errorCode\": null, \"message\": null}\n\n"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "410": {
+            "$ref": "#/components/responses/Error410"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "x-priority": "P1",
+        "x-legacy-mapping": "GET /api/analyze/events/{task_id}；Java自有游标"
+      }
+    },
+    "/analyses/{analysisId}/reflection": {
+      "get": {
+        "operationId": "get_analyses_analysisId_reflection",
+        "tags": [
+          "报告与反思"
+        ],
+        "summary": "查询反思状态与内容",
+        "description": "主分析未完成也返回200 PENDING；当天无事后结果NOT_APPLICABLE。反思失败不回滚报告。原当天涨跌模拟明确不是未来验证。",
+        "parameters": [
+          {
+            "name": "analysisId",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "description": "Java公开ID，不等于Python内部ID",
+              "format": "uuid"
+            },
+            "description": "",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "OK"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReflectionState"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "description": "RFC3339 UTC",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId",
+                    "timestamp"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "OK",
+                  "message": "成功",
+                  "data": {
+                    "analysisId": "11111111-1111-4111-8111-111111111111",
+                    "status": "PENDING",
+                    "reason": null,
+                    "content": null,
+                    "environmentSimulation": null,
+                    "errorCode": null,
+                    "errorMessage": null,
+                    "updatedAt": "2026-12-04T03:00:00Z"
+                  },
+                  "requestId": "req-example-001",
+                  "timestamp": "2026-12-04T03:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "410": {
+            "$ref": "#/components/responses/Error410"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "x-priority": "P1",
+        "x-legacy-mapping": "GET /api/analyze/reflection/{task_id}"
+      }
+    },
+    "/conversations": {
+      "post": {
+        "operationId": "post_conversations",
+        "tags": [
+          "聊天会话"
+        ],
+        "summary": "创建聊天会话",
+        "description": "Java持久化元数据，第一条消息时懒创建Python会话。省略title默认新会话。",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "OK"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Conversation"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "description": "RFC3339 UTC",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId",
+                    "timestamp"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "OK",
+                  "message": "成功",
+                  "data": {
+                    "conversationId": "22222222-2222-4222-8222-222222222222",
+                    "title": "中兴通讯分析",
+                    "messageCount": 0,
+                    "runtimeState": "NEW",
+                    "canContinue": true,
+                    "pendingTool": null,
+                    "missingParameters": [],
+                    "awaitingConfirmation": false,
+                    "latestAnalysisId": null,
+                    "createdAt": "2026-12-04T03:00:00Z",
+                    "updatedAt": "2026-12-04T03:00:00Z"
+                  },
+                  "requestId": "req-example-001",
+                  "timestamp": "2026-12-04T03:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "x-priority": "P1",
+        "x-legacy-mapping": "Java新增，无直接旧接口",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversationCreate"
+              },
+              "example": {
+                "title": "中兴通讯分析"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "get_conversations",
+        "tags": [
+          "聊天会话"
+        ],
+        "summary": "分页查询会话",
+        "description": "updatedAt降序、conversationId升序；不依赖浏览器localStorage。",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "description": "",
+              "default": 1,
+              "minimum": 1
+            },
+            "description": "",
+            "required": false
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "description": "",
+              "default": 20,
+              "minimum": 1,
+              "maximum": 100
+            },
+            "description": "",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "OK"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ConversationPage"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "description": "RFC3339 UTC",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId",
+                    "timestamp"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "OK",
+                  "message": "成功",
+                  "data": {
+                    "items": [
+                      {
+                        "conversationId": "22222222-2222-4222-8222-222222222222",
+                        "title": "中兴通讯分析",
+                        "messageCount": 0,
+                        "runtimeState": "NEW",
+                        "canContinue": true,
+                        "pendingTool": null,
+                        "missingParameters": [],
+                        "awaitingConfirmation": false,
+                        "latestAnalysisId": null,
+                        "createdAt": "2026-12-04T03:00:00Z",
+                        "updatedAt": "2026-12-04T03:00:00Z"
+                      }
+                    ],
+                    "page": 1,
+                    "size": 20,
+                    "total": 1
+                  },
+                  "requestId": "req-example-001",
+                  "timestamp": "2026-12-04T03:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "x-priority": "P1",
+        "x-legacy-mapping": "Java新增，无直接旧接口"
+      }
+    },
+    "/conversations/{conversationId}": {
+      "get": {
+        "operationId": "get_conversations_conversationId",
+        "tags": [
+          "聊天会话"
+        ],
+        "summary": "查询会话与编排状态",
+        "description": "Python会话丢失时RUNTIME_LOST且canContinue=false；历史可读，不静默创建新执行上下文。",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "description": "Java公开ID，不等于Python内部ID",
+              "format": "uuid"
+            },
+            "description": "",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "OK"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Conversation"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "description": "RFC3339 UTC",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId",
+                    "timestamp"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "OK",
+                  "message": "成功",
+                  "data": {
+                    "conversationId": "22222222-2222-4222-8222-222222222222",
+                    "title": "中兴通讯分析",
+                    "messageCount": 0,
+                    "runtimeState": "NEW",
+                    "canContinue": true,
+                    "pendingTool": null,
+                    "missingParameters": [],
+                    "awaitingConfirmation": false,
+                    "latestAnalysisId": null,
+                    "createdAt": "2026-12-04T03:00:00Z",
+                    "updatedAt": "2026-12-04T03:00:00Z"
+                  },
+                  "requestId": "req-example-001",
+                  "timestamp": "2026-12-04T03:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "410": {
+            "$ref": "#/components/responses/Error410"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "x-priority": "P1",
+        "x-legacy-mapping": "Java新增，无直接旧接口"
+      },
+      "patch": {
+        "operationId": "patch_conversations_conversationId",
+        "tags": [
+          "聊天会话"
+        ],
+        "summary": "修改会话标题",
+        "description": "仅更新Java元数据；trim后不允许空标题。",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "description": "Java公开ID，不等于Python内部ID",
+              "format": "uuid"
+            },
+            "description": "",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "OK"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Conversation"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "description": "RFC3339 UTC",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId",
+                    "timestamp"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "OK",
+                  "message": "成功",
+                  "data": {
+                    "conversationId": "22222222-2222-4222-8222-222222222222",
+                    "title": "中兴通讯分析",
+                    "messageCount": 0,
+                    "runtimeState": "NEW",
+                    "canContinue": true,
+                    "pendingTool": null,
+                    "missingParameters": [],
+                    "awaitingConfirmation": false,
+                    "latestAnalysisId": null,
+                    "createdAt": "2026-12-04T03:00:00Z",
+                    "updatedAt": "2026-12-04T03:00:00Z"
+                  },
+                  "requestId": "req-example-001",
+                  "timestamp": "2026-12-04T03:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "410": {
+            "$ref": "#/components/responses/Error410"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "x-priority": "P2",
+        "x-legacy-mapping": "Java新增，无直接旧接口",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversationRename"
+              },
+              "example": {
+                "title": "中兴通讯复盘"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "delete_conversations_conversationId",
+        "tags": [
+          "聊天会话"
+        ],
+        "summary": "删除会话",
+        "description": "逻辑删除，不取消关联分析。正在执行一轮消息时409。重复删除204；后续读取410。没有执行的待确认会话可删除。",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "description": "Java公开ID，不等于Python内部ID",
+              "format": "uuid"
+            },
+            "description": "",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "成功，无响应体"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "x-priority": "P2",
+        "x-legacy-mapping": "Java新增，无直接旧接口"
+      }
+    },
+    "/conversations/{conversationId}/messages": {
+      "get": {
+        "operationId": "get_conversations_conversationId_messages",
+        "tags": [
+          "聊天会话"
+        ],
+        "summary": "分页查询消息历史",
+        "description": "sequence升序，读取Java历史；与发送接口的本轮增量不同。",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "description": "Java公开ID，不等于Python内部ID",
+              "format": "uuid"
+            },
+            "description": "",
+            "required": true
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "description": "",
+              "default": 1,
+              "minimum": 1
+            },
+            "description": "",
+            "required": false
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "description": "",
+              "default": 20,
+              "minimum": 1,
+              "maximum": 100
+            },
+            "description": "",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "OK"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MessagePage"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "description": "RFC3339 UTC",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId",
+                    "timestamp"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "OK",
+                  "message": "成功",
+                  "data": {
+                    "items": [],
+                    "page": 1,
+                    "size": 20,
+                    "total": 0
+                  },
+                  "requestId": "req-example-001",
+                  "timestamp": "2026-12-04T03:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "410": {
+            "$ref": "#/components/responses/Error410"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "x-priority": "P1",
+        "x-legacy-mapping": "Java新增，无直接旧接口"
+      },
+      "post": {
+        "operationId": "post_conversations_conversationId_messages",
+        "tags": [
+          "聊天会话"
+        ],
+        "summary": "发送消息并取得本轮结果",
+        "description": "同步JSON，不是token流。本轮messages含新增用户消息。clientMessageId同会话唯一；同ID同文本重放完成结果，异文本409；同会话串行。确认/取消继续发送“确认”/“取消”。触发分析时返回Java analysisId，不允许前端绕过Java使用Python taskId。",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "description": "Java公开ID，不等于Python内部ID",
+              "format": "uuid"
+            },
+            "description": "",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "OK"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ChatTurn"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "description": "RFC3339 UTC",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId",
+                    "timestamp"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "OK",
+                  "message": "成功",
+                  "data": {
+                    "conversationId": "22222222-2222-4222-8222-222222222222",
+                    "clientMessageId": "msg-example-001",
+                    "replayed": false,
+                    "messages": [
+                      {
+                        "messageId": "44444444-4444-4444-8444-444444444444",
+                        "sequence": 1,
+                        "role": "user",
+                        "type": "text",
+                        "content": "帮我分析中兴通讯",
+                        "tool": null,
+                        "missingParameters": [],
+                        "analysisId": null,
+                        "result": null,
+                        "createdAt": "2026-12-04T03:00:00Z"
+                      },
+                      {
+                        "messageId": "55555555-5555-4555-8555-555555555555",
+                        "sequence": 2,
+                        "role": "assistant",
+                        "type": "parameter_request",
+                        "content": "希望分析哪个交易日？",
+                        "tool": "stock_prediction",
+                        "missingParameters": [
+                          "analysisDate"
+                        ],
+                        "analysisId": null,
+                        "result": null,
+                        "createdAt": "2026-12-04T03:00:00Z"
+                      }
+                    ],
+                    "state": {
+                      "conversationId": "22222222-2222-4222-8222-222222222222",
+                      "title": "中兴通讯分析",
+                      "messageCount": 2,
+                      "runtimeState": "ACTIVE",
+                      "canContinue": true,
+                      "pendingTool": "stock_prediction",
+                      "missingParameters": [
+                        "analysisDate"
+                      ],
+                      "awaitingConfirmation": false,
+                      "latestAnalysisId": null,
+                      "createdAt": "2026-12-04T03:00:00Z",
+                      "updatedAt": "2026-12-04T03:00:00Z"
+                    }
+                  },
+                  "requestId": "req-example-001",
+                  "timestamp": "2026-12-04T03:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "410": {
+            "$ref": "#/components/responses/Error410"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Error504"
+          }
+        },
+        "x-priority": "P1",
+        "x-legacy-mapping": "POST /api/chat/messages；Java幂等、消息历史与任务认领",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageCreate"
+              },
+              "example": {
+                "clientMessageId": "msg-example-001",
+                "message": "帮我分析中兴通讯"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/algorithms": {
+      "get": {
+        "operationId": "get_algorithms",
+        "tags": [
+          "算法工具"
+        ],
+        "summary": "查询聊天工具注册表",
+        "description": "智能分析工具，不是回测算法插件。Python registry为唯一生效源，Java不重复维护配置。",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "OK"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlgorithmList"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "description": "RFC3339 UTC",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId",
+                    "timestamp"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "OK",
+                  "message": "成功",
+                  "data": {
+                    "items": [
+                      {
+                        "name": "stock_prediction",
+                        "description": "启动股票分析",
+                        "requiredParameters": [
+                          "stockCode",
+                          "analysisDate"
+                        ],
+                        "kind": "python",
+                        "localTool": "stock_prediction",
+                        "http": null
+                      }
+                    ]
+                  },
+                  "requestId": "req-example-001",
+                  "timestamp": "2026-12-04T03:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Error504"
+          }
+        },
+        "x-priority": "P2",
+        "x-legacy-mapping": "GET /api/algorithms"
+      },
+      "post": {
+        "operationId": "post_algorithms",
+        "tags": [
+          "算法工具"
+        ],
+        "summary": "注册聊天工具",
+        "description": "general_chat/local-tools为保留名称。python必填参数覆盖实现要求，http配置固定地址。下一轮聊天生效，同名409。",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "OK"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlgorithmDefinition"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "description": "RFC3339 UTC",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId",
+                    "timestamp"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "OK",
+                  "message": "成功",
+                  "data": {
+                    "name": "stock_prediction",
+                    "description": "启动股票分析",
+                    "requiredParameters": [
+                      "stockCode",
+                      "analysisDate"
+                    ],
+                    "kind": "python",
+                    "localTool": "stock_prediction",
+                    "http": null
+                  },
+                  "requestId": "req-example-001",
+                  "timestamp": "2026-12-04T03:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Error504"
+          }
+        },
+        "x-priority": "P2",
+        "x-legacy-mapping": "POST /api/algorithms",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlgorithmDefinition"
+              },
+              "example": {
+                "name": "stock_prediction",
+                "description": "启动股票分析",
+                "requiredParameters": [
+                  "stockCode",
+                  "analysisDate"
+                ],
+                "kind": "python",
+                "localTool": "stock_prediction",
+                "http": null
+              }
+            }
+          }
+        }
+      }
+    },
+    "/algorithms/local-tools": {
+      "get": {
+        "operationId": "get_algorithms_local_tools",
+        "tags": [
+          "算法工具"
+        ],
+        "summary": "查询可信本地实现",
+        "description": "仅绑定现有服务端实现，不接收任意Python模块路径或代码。",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "OK"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LocalToolList"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "description": "RFC3339 UTC",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId",
+                    "timestamp"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Error504"
+          }
+        },
+        "x-priority": "P2",
+        "x-legacy-mapping": "GET /api/algorithms/local-tools"
+      }
+    },
+    "/algorithms/{name}": {
+      "get": {
+        "operationId": "get_algorithms_name",
+        "tags": [
+          "算法工具"
+        ],
+        "summary": "查询工具定义",
+        "description": "公开camelCase，适配层与Python snake_case互转。",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "description": "",
+              "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,63}$"
+            },
+            "description": "",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "OK"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlgorithmDefinition"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "description": "RFC3339 UTC",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId",
+                    "timestamp"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Error504"
+          }
+        },
+        "x-priority": "P2",
+        "x-legacy-mapping": "GET /api/algorithms/{name}"
+      },
+      "put": {
+        "operationId": "put_algorithms_name",
+        "tags": [
+          "算法工具"
+        ],
+        "summary": "完整替换工具定义",
+        "description": "完整替换，body.name必须等于path.name；不能移除本地实现必需参数。",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "description": "",
+              "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,63}$"
+            },
+            "description": "",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "OK"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlgorithmDefinition"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "description": "RFC3339 UTC",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId",
+                    "timestamp"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "OK",
+                  "message": "成功",
+                  "data": {
+                    "name": "stock_prediction",
+                    "description": "启动股票分析",
+                    "requiredParameters": [
+                      "stockCode",
+                      "analysisDate"
+                    ],
+                    "kind": "python",
+                    "localTool": "stock_prediction",
+                    "http": null
+                  },
+                  "requestId": "req-example-001",
+                  "timestamp": "2026-12-04T03:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Error504"
+          }
+        },
+        "x-priority": "P2",
+        "x-legacy-mapping": "PUT /api/algorithms/{name}",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlgorithmDefinition"
+              },
+              "example": {
+                "name": "stock_prediction",
+                "description": "启动股票分析",
+                "requiredParameters": [
+                  "stockCode",
+                  "analysisDate"
+                ],
+                "kind": "python",
+                "localTool": "stock_prediction",
+                "http": null
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "delete_algorithms_name",
+        "tags": [
+          "算法工具"
+        ],
+        "summary": "删除工具登记",
+        "description": "不删实现代码；下一轮聊天不再路由该工具，待补参应提示不可用。不存在404。",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "description": "",
+              "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,63}$"
+            },
+            "description": "",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "成功，无响应体"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Error504"
+          }
+        },
+        "x-priority": "P2",
+        "x-legacy-mapping": "DELETE /api/algorithms/{name}"
+      }
+    },
+    "/settings": {
+      "get": {
+        "operationId": "get_settings",
+        "tags": [
+          "系统配置"
+        ],
+        "summary": "读取脱敏配置",
+        "description": "由Python runtime_config统一持久化，Java分组并检查脱敏。masked值只能展示。",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "OK"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Settings"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "description": "RFC3339 UTC",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId",
+                    "timestamp"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "OK",
+                  "message": "成功",
+                  "data": {
+                    "llmConfig": {
+                      "baseUrl": "https://api.deepseek.com",
+                      "quickThinkLlm": "deepseek-chat",
+                      "deepThinkLlm": "deepseek-reasoner",
+                      "timeout": 120,
+                      "maxRetries": 3,
+                      "apiKeyConfigured": true,
+                      "maskedApiKey": "sk-****demo"
+                    },
+                    "dataConfig": {
+                      "dataSource": "local_file",
+                      "crawlUrl": "https://finance.eastmoney.com/",
+                      "dataDir": "./data",
+                      "dataCache": "./data_cache",
+                      "resultDir": "./result",
+                      "tushareTokenConfigured": false,
+                      "maskedTushareToken": null
+                    }
+                  },
+                  "requestId": "req-example-001",
+                  "timestamp": "2026-12-04T03:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Error504"
+          }
+        },
+        "x-priority": "P1",
+        "x-legacy-mapping": "GET /api/config + GET /api/config/data-source"
+      },
+      "patch": {
+        "operationId": "patch_settings",
+        "tags": [
+          "系统配置"
+        ],
+        "summary": "局部更新运行配置",
+        "description": "省略不变，null不作清除。clear=true清除凭据，同次清除与新值冲突422；空白或****不能作为新密钥。仅影响后续任务，返回脱敏Settings。",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "OK"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Settings"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "description": "RFC3339 UTC",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId",
+                    "timestamp"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "code": "OK",
+                  "message": "成功",
+                  "data": {
+                    "llmConfig": {
+                      "baseUrl": "https://api.deepseek.com",
+                      "quickThinkLlm": "deepseek-chat",
+                      "deepThinkLlm": "deepseek-reasoner",
+                      "timeout": 120,
+                      "maxRetries": 3,
+                      "apiKeyConfigured": true,
+                      "maskedApiKey": "sk-****demo"
+                    },
+                    "dataConfig": {
+                      "dataSource": "local_file",
+                      "crawlUrl": "https://finance.eastmoney.com/",
+                      "dataDir": "./data",
+                      "dataCache": "./data_cache",
+                      "resultDir": "./result",
+                      "tushareTokenConfigured": false,
+                      "maskedTushareToken": null
+                    }
+                  },
+                  "requestId": "req-example-001",
+                  "timestamp": "2026-12-04T03:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Error504"
+          }
+        },
+        "x-priority": "P1",
+        "x-legacy-mapping": "POST /api/config + POST /api/config/data-source；Java转PATCH语义",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsPatch"
+              },
+              "example": {
+                "llmConfig": {
+                  "quickThinkLlm": "deepseek-chat",
+                  "timeout": 120
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/data/datasets": {
+      "get": {
+        "operationId": "get_data_datasets",
+        "tags": [
+          "股票与数据"
+        ],
+        "summary": "List stored datasets",
+        "description": "Current historical, uploaded and collected CSV files. No version snapshots.",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "description": "",
+              "default": 1,
+              "minimum": 1
+            },
+            "description": "",
+            "required": false
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "description": "",
+              "default": 20,
+              "minimum": 1,
+              "maximum": 100
+            },
+            "description": "",
+            "required": false
+          },
+          {
+            "name": "stockCode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{6}$"
+            }
+          },
+          {
+            "name": "dataType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "technical_indicators",
+                "news",
+                "fundamentals_balance",
+                "fundamentals_income",
+                "fundamentals_cashflow",
+                "result"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "OK"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DatasetPage"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "description": "RFC3339 UTC",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId",
+                    "timestamp"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      }
+    },
+    "/data/datasets/{stockCode}/{dataType}/rows": {
+      "get": {
+        "operationId": "get_data_rows",
+        "tags": [
+          "股票与数据"
+        ],
+        "summary": "Preview stored data",
+        "description": "Newest data dates first. Inclusive date filters. Original CSV cells are returned as strings.",
+        "parameters": [
+          {
+            "name": "stockCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{6}$"
+            }
+          },
+          {
+            "name": "dataType",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "technical_indicators",
+                "news",
+                "fundamentals_balance",
+                "fundamentals_income",
+                "fundamentals_cashflow",
+                "result"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "description": "",
+              "default": 1,
+              "minimum": 1
+            },
+            "description": "",
+            "required": false
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "description": "",
+              "default": 20,
+              "minimum": 1,
+              "maximum": 100
+            },
+            "description": "",
+            "required": false
+          },
+          {
+            "name": "dateFrom",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "dateTo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "OK"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DataRows"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "description": "RFC3339 UTC",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId",
+                    "timestamp"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "FieldError": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": ""
+          },
+          "message": {
+            "type": "string",
+            "description": ""
+          }
+        },
+        "required": [
+          "field",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "Error": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "稳定业务码"
+          },
+          "message": {
+            "type": "string",
+            "description": ""
+          },
+          "data": {
+            "type": "null"
+          },
+          "requestId": {
+            "type": "string",
+            "description": ""
+          },
+          "timestamp": {
+            "type": "string",
+            "description": "RFC3339 UTC",
+            "format": "date-time"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldError"
+            },
+            "description": ""
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "data",
+          "requestId",
+          "timestamp",
+          "errors"
+        ],
+        "additionalProperties": false
+      },
+      "Dependency": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "database",
+              "analysisWorker"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "UP",
+              "DOWN",
+              "UNKNOWN"
+            ]
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": ""
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          }
+        },
+        "required": [
+          "name",
+          "status",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "Health": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "UP",
+              "DEGRADED"
+            ]
+          },
+          "service": {
+            "type": "string",
+            "description": ""
+          },
+          "version": {
+            "type": "string",
+            "description": ""
+          },
+          "dependencies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Dependency"
+            },
+            "description": ""
+          }
+        },
+        "required": [
+          "status",
+          "service",
+          "version",
+          "dependencies"
+        ],
+        "additionalProperties": false
+      },
+      "StockDataStatus": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "stockCode": {
+            "type": "string",
+            "description": "六位A股代码，保留前导零",
+            "pattern": "^\\d{6}$"
+          },
+          "stockName": {
+            "type": "string",
+            "description": ""
+          },
+          "hasTechnicalData": {
+            "type": "boolean",
+            "description": "文件存在，不等于含完整指标"
+          },
+          "hasNewsData": {
+            "type": "boolean",
+            "description": ""
+          },
+          "hasFundamentalData": {
+            "type": "boolean",
+            "description": "三张财报文件存在"
+          },
+          "hasResultData": {
+            "type": "boolean",
+            "description": ""
+          },
+          "hasTrainMemory": {
+            "type": "boolean",
+            "description": ""
+          },
+          "hasTestMemory": {
+            "type": "boolean",
+            "description": ""
+          },
+          "available": {
+            "type": "boolean",
+            "description": "文件级准备情况，不代表所有日期可分析"
+          },
+          "recommended": {
+            "type": "boolean",
+            "description": "资料可用推荐，不是买入推荐"
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "",
+              "enum": [
+                "technical_indicators",
+                "result",
+                "news",
+                "fundamentals"
+              ]
+            },
+            "description": ""
+          },
+          "message": {
+            "type": "string",
+            "description": ""
+          }
+        },
+        "required": [
+          "stockCode",
+          "stockName",
+          "hasTechnicalData",
+          "hasNewsData",
+          "hasFundamentalData",
+          "hasResultData",
+          "hasTrainMemory",
+          "hasTestMemory",
+          "available",
+          "recommended",
+          "missing",
+          "message"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "stockCode": "000063",
+          "stockName": "中兴通讯",
+          "hasTechnicalData": true,
+          "hasNewsData": true,
+          "hasFundamentalData": true,
+          "hasResultData": true,
+          "hasTrainMemory": false,
+          "hasTestMemory": true,
+          "available": true,
+          "recommended": true,
+          "missing": [],
+          "message": "协议示例：文件级检查通过，仍需核对日期与资料质量"
+        }
+      },
+      "StockPage": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockDataStatus"
+            },
+            "description": ""
+          },
+          "page": {
+            "type": "integer",
+            "description": "从1开始",
+            "minimum": 1
+          },
+          "size": {
+            "type": "integer",
+            "description": "",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "total": {
+            "type": "integer",
+            "description": "",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "total"
+        ],
+        "additionalProperties": false
+      },
+      "AvailableDates": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "stockCode": {
+            "type": "string",
+            "description": "六位A股代码，保留前导零",
+            "pattern": "^\\d{6}$"
+          },
+          "stockName": {
+            "type": "string",
+            "description": ""
+          },
+          "dates": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "上海业务日期",
+              "format": "date"
+            },
+            "description": ""
+          },
+          "count": {
+            "type": "integer",
+            "description": "",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "stockCode",
+          "stockName",
+          "dates",
+          "count"
+        ],
+        "additionalProperties": false
+      },
+      "UploadRequest": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "stockCode": {
+            "type": "string",
+            "description": "六位A股代码，保留前导零",
+            "pattern": "^\\d{6}$"
+          },
+          "dataType": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "technical_indicators",
+              "news",
+              "fundamentals_balance",
+              "fundamentals_income",
+              "fundamentals_cashflow",
+              "result",
+              "train_memory_zip",
+              "test_memory_zip"
+            ]
+          },
+          "file": {
+            "type": "string",
+            "description": "CSV或记忆ZIP",
+            "format": "binary"
+          }
+        },
+        "required": [
+          "stockCode",
+          "dataType",
+          "file"
+        ],
+        "additionalProperties": false
+      },
+      "UploadReceipt": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "uploadId": {
+            "type": "string",
+            "description": "Java公开ID，不等于Python内部ID",
+            "format": "uuid"
+          },
+          "stockCode": {
+            "type": "string",
+            "description": "六位A股代码，保留前导零",
+            "pattern": "^\\d{6}$"
+          },
+          "dataType": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "technical_indicators",
+              "news",
+              "fundamentals_balance",
+              "fundamentals_income",
+              "fundamentals_cashflow",
+              "result",
+              "train_memory_zip",
+              "test_memory_zip"
+            ]
+          },
+          "fileName": {
+            "type": "string",
+            "description": ""
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "description": "",
+            "minimum": 1
+          },
+          "uploadedAt": {
+            "type": "string",
+            "description": "RFC3339 UTC",
+            "format": "date-time"
+          },
+          "dataStatus": {
+            "$ref": "#/components/schemas/StockDataStatus"
+          }
+        },
+        "required": [
+          "uploadId",
+          "stockCode",
+          "dataType",
+          "fileName",
+          "sizeBytes",
+          "uploadedAt",
+          "dataStatus"
+        ],
+        "additionalProperties": false
+      },
+      "FetchCreate": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "stockCode": {
+            "type": "string",
+            "description": "六位A股代码，保留前导零",
+            "pattern": "^\\d{6}$"
+          },
+          "startDate": {
+            "type": "string",
+            "description": "上海业务日期",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "description": "上海业务日期",
+            "format": "date"
+          },
+          "dataSource": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "baostock",
+              "tushare"
+            ],
+            "default": "baostock"
+          }
+        },
+        "required": [
+          "stockCode",
+          "startDate",
+          "endDate"
+        ],
+        "additionalProperties": false
+      },
+      "FetchModule": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "OK",
+              "FAILED",
+              "SKIPPED"
+            ]
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": ""
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          }
+        },
+        "required": [
+          "status",
+          "count",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "FetchResult": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "stockCode": {
+            "type": "string",
+            "description": "六位A股代码，保留前导零",
+            "pattern": "^\\d{6}$"
+          },
+          "startDate": {
+            "type": "string",
+            "description": "上海业务日期",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "description": "上海业务日期",
+            "format": "date"
+          },
+          "latestDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "上海业务日期",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "上海业务日期"
+          },
+          "marketRowCount": {
+            "type": "integer",
+            "description": "",
+            "minimum": 0
+          },
+          "modules": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/FetchModule"
+            }
+          },
+          "failedModules": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": ""
+            },
+            "description": ""
+          },
+          "dataStatus": {
+            "$ref": "#/components/schemas/StockDataStatus"
+          },
+          "message": {
+            "type": "string",
+            "description": ""
+          }
+        },
+        "required": [
+          "stockCode",
+          "startDate",
+          "endDate",
+          "latestDate",
+          "marketRowCount",
+          "modules",
+          "failedModules",
+          "dataStatus",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "FetchJob": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "description": "Java公开ID，不等于Python内部ID",
+            "format": "uuid"
+          },
+          "stockCode": {
+            "type": "string",
+            "description": "六位A股代码，保留前导零",
+            "pattern": "^\\d{6}$"
+          },
+          "dataSource": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "baostock",
+              "tushare"
+            ]
+          },
+          "startDate": {
+            "type": "string",
+            "description": "上海业务日期",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "description": "上海业务日期",
+            "format": "date"
+          },
+          "status": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "SUBMITTING",
+              "RUNNING",
+              "SUCCEEDED",
+              "PARTIAL",
+              "FAILED",
+              "UNKNOWN",
+              "INTERRUPTED"
+            ]
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FetchResult"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "errorCode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": ""
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "errorMessage": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": ""
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "RFC3339 UTC",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "RFC3339 UTC",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "jobId",
+          "stockCode",
+          "dataSource",
+          "startDate",
+          "endDate",
+          "status",
+          "result",
+          "errorCode",
+          "errorMessage",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "jobId": "33333333-3333-4333-8333-333333333333",
+          "stockCode": "000063",
+          "dataSource": "baostock",
+          "startDate": "2025-11-01",
+          "endDate": "2025-11-28",
+          "status": "RUNNING",
+          "result": null,
+          "errorCode": null,
+          "errorMessage": null,
+          "createdAt": "2026-12-04T03:00:00Z",
+          "updatedAt": "2026-12-04T03:00:00Z"
+        }
+      },
+      "AnalysisCreate": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "stockCode": {
+            "type": "string",
+            "description": "六位A股代码，保留前导零",
+            "pattern": "^\\d{6}$"
+          },
+          "analysisDate": {
+            "type": "string",
+            "description": "上海业务日期",
+            "format": "date"
+          },
+          "dataSource": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "local_file",
+              "baostock",
+              "tushare"
+            ]
+          }
+        },
+        "required": [
+          "stockCode",
+          "analysisDate"
+        ],
+        "additionalProperties": false
+      },
+      "ModuleSnapshot": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "module": {
+            "type": "string",
+            "description": "模块名",
+            "enum": [
+              "market_analyst",
+              "news_analyst",
+              "fundamentals_analyst",
+              "industry_analyst",
+              "momentum_analyst",
+              "router",
+              "manager",
+              "risk_manager",
+              "final_decision"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "WAITING",
+              "RUNNING",
+              "COMPLETED",
+              "FAILED"
+            ]
+          },
+          "completedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "RFC3339 UTC",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "RFC3339 UTC"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "经白名单与递归脱敏的模块增量，不能含凭据、配置或服务器路径"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "经白名单与递归脱敏的模块增量，不能含凭据、配置或服务器路径"
+          }
+        },
+        "required": [
+          "module",
+          "status",
+          "completedAt",
+          "result"
+        ],
+        "additionalProperties": false
+      },
+      "AnalysisTask": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "analysisId": {
+            "type": "string",
+            "description": "Java公开ID，不等于Python内部ID",
+            "format": "uuid"
+          },
+          "stockCode": {
+            "type": "string",
+            "description": "六位A股代码，保留前导零",
+            "pattern": "^\\d{6}$"
+          },
+          "stockName": {
+            "type": "string",
+            "description": ""
+          },
+          "analysisDate": {
+            "type": "string",
+            "description": "上海业务日期",
+            "format": "date"
+          },
+          "dataSource": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "local_file",
+              "baostock",
+              "tushare"
+            ]
+          },
+          "analysisMode": {
+            "type": "string",
+            "description": "执行前unknown；mock为演示；model为实际调用模型",
+            "enum": [
+              "unknown",
+              "mock",
+              "model"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "SUBMITTING",
+              "RUNNING",
+              "COMPLETED",
+              "FAILED",
+              "UNKNOWN",
+              "INTERRUPTED"
+            ]
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "无可靠进度为null",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "无可靠进度为null"
+          },
+          "currentNode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": ""
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "currentStep": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "modules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModuleSnapshot"
+            },
+            "description": ""
+          },
+          "reflectionStatus": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "PENDING",
+              "RUNNING",
+              "COMPLETED",
+              "FAILED",
+              "NOT_APPLICABLE",
+              "UNKNOWN",
+              "INTERRUPTED"
+            ]
+          },
+          "resultAvailable": {
+            "type": "boolean",
+            "description": "报告快照已提交才为true"
+          },
+          "errorCode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": ""
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "errorMessage": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": ""
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "RFC3339 UTC",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "RFC3339 UTC",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "analysisId",
+          "stockCode",
+          "stockName",
+          "analysisDate",
+          "dataSource",
+          "analysisMode",
+          "status",
+          "progress",
+          "currentNode",
+          "currentStep",
+          "modules",
+          "reflectionStatus",
+          "resultAvailable",
+          "errorCode",
+          "errorMessage",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "analysisId": "11111111-1111-4111-8111-111111111111",
+          "stockCode": "000063",
+          "stockName": "中兴通讯",
+          "analysisDate": "2025-11-28",
+          "dataSource": "local_file",
+          "analysisMode": "unknown",
+          "status": "RUNNING",
+          "progress": 0,
+          "currentNode": "init",
+          "currentStep": 0,
+          "modules": [],
+          "reflectionStatus": "PENDING",
+          "resultAvailable": false,
+          "errorCode": null,
+          "errorMessage": null,
+          "createdAt": "2026-12-04T03:00:00Z",
+          "updatedAt": "2026-12-04T03:00:00Z"
+        }
+      },
+      "AnalysisPage": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalysisTask"
+            },
+            "description": ""
+          },
+          "page": {
+            "type": "integer",
+            "description": "从1开始",
+            "minimum": 1
+          },
+          "size": {
+            "type": "integer",
+            "description": "",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "total": {
+            "type": "integer",
+            "description": "",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "total"
+        ],
+        "additionalProperties": false
+      },
+      "StockSnapshot": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "stockCode": {
+            "type": "string",
+            "description": "六位A股代码，保留前导零",
+            "pattern": "^\\d{6}$"
+          },
+          "stockName": {
+            "type": "string",
+            "description": ""
+          },
+          "analysisDate": {
+            "type": "string",
+            "description": "上海业务日期",
+            "format": "date"
+          },
+          "currentPrice": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "changePercent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "百分数，2.5表示2.5%"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "百分数，2.5表示2.5%"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "volumeText": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "只作展示，不参与计算"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "只作展示，不参与计算"
+          }
+        },
+        "required": [
+          "stockCode",
+          "stockName",
+          "analysisDate",
+          "currentPrice",
+          "changePercent",
+          "high",
+          "low",
+          "volumeText"
+        ],
+        "additionalProperties": false
+      },
+      "ChartPoint": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "上海业务日期",
+            "format": "date"
+          },
+          "price": {
+            "type": "number",
+            "description": "",
+            "minimum": 0
+          },
+          "ma5": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": ""
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "ma10": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": ""
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "volume": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "up": {
+            "type": "boolean",
+            "description": ""
+          }
+        },
+        "required": [
+          "date",
+          "price",
+          "ma5",
+          "ma10",
+          "volume",
+          "up"
+        ],
+        "additionalProperties": false
+      },
+      "AnalystReport": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "module": {
+            "type": "string",
+            "description": "模块名",
+            "enum": [
+              "market_analyst",
+              "news_analyst",
+              "fundamentals_analyst",
+              "industry_analyst",
+              "momentum_analyst",
+              "router",
+              "manager",
+              "risk_manager",
+              "final_decision"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": ""
+          },
+          "status": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "WAITING",
+              "RUNNING",
+              "COMPLETED",
+              "FAILED"
+            ]
+          },
+          "signal": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "BULLISH",
+              "NEUTRAL",
+              "BEARISH",
+              "UNKNOWN"
+            ]
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "比例，0.2表示20%",
+                "minimum": 0,
+                "maximum": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "模型自报，不是预测胜率"
+          },
+          "routeWeight": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "比例，0.2表示20%",
+                "minimum": 0,
+                "maximum": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "比例，0.2表示20%"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": ""
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "report": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": ""
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          }
+        },
+        "required": [
+          "module",
+          "name",
+          "status",
+          "signal",
+          "confidence",
+          "routeWeight",
+          "summary",
+          "report"
+        ],
+        "additionalProperties": false
+      },
+      "RouterWeight": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "module": {
+            "type": "string",
+            "description": "模块名",
+            "enum": [
+              "market_analyst",
+              "news_analyst",
+              "fundamentals_analyst",
+              "industry_analyst",
+              "momentum_analyst",
+              "router",
+              "manager",
+              "risk_manager",
+              "final_decision"
+            ]
+          },
+          "finalWeight": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "比例，0.2表示20%",
+                "minimum": 0,
+                "maximum": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "比例，0.2表示20%"
+          },
+          "confidenceWeight": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "比例，0.2表示20%",
+                "minimum": 0,
+                "maximum": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "比例，0.2表示20%"
+          },
+          "historicalWeight": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "比例，0.2表示20%",
+                "minimum": 0,
+                "maximum": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "无真实历史计算来源为null"
+          }
+        },
+        "required": [
+          "module",
+          "finalWeight",
+          "confidenceWeight",
+          "historicalWeight"
+        ],
+        "additionalProperties": false
+      },
+      "ManagerDecision": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": ""
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "rawText": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "有完整模块文本才返回，不以摘要代替"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "有完整模块文本才返回，不以摘要代替"
+          },
+          "action": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "BUY",
+              "CAUTIOUS_BUY",
+              "HOLD",
+              "UNKNOWN"
+            ]
+          },
+          "positionRatio": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "比例，0.2表示20%",
+                "minimum": 0,
+                "maximum": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "比例，0.2表示20%"
+          }
+        },
+        "required": [
+          "summary",
+          "rawText",
+          "action",
+          "positionRatio"
+        ],
+        "additionalProperties": false
+      },
+      "RiskAssessment": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": ""
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "rawText": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": ""
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "keyRisks": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": ""
+            },
+            "description": ""
+          }
+        },
+        "required": [
+          "summary",
+          "rawText",
+          "keyRisks"
+        ],
+        "additionalProperties": false
+      },
+      "FinalDecision": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "BUY",
+              "CAUTIOUS_BUY",
+              "HOLD",
+              "UNKNOWN"
+            ]
+          },
+          "positionRatio": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "比例，0.2表示20%",
+                "minimum": 0,
+                "maximum": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "投入当前可用现金的比例，不是总资产比例"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "比例，0.2表示20%",
+                "minimum": 0,
+                "maximum": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "比例，0.2表示20%"
+          },
+          "confidenceSource": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "AGGREGATED_SELF_REPORTED",
+              "MOCK",
+              "UNAVAILABLE"
+            ]
+          },
+          "riskScore": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "旧写死40映射为null",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "旧写死40映射为null"
+          },
+          "holdingPeriod": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "旧写死持有期不作为真实建议"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "旧写死持有期不作为真实建议"
+          },
+          "targetPrice": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "stopLoss": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "coreReason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": ""
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "keyRisks": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": ""
+            },
+            "description": ""
+          },
+          "rawText": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": ""
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          }
+        },
+        "required": [
+          "action",
+          "positionRatio",
+          "confidence",
+          "confidenceSource",
+          "riskScore",
+          "holdingPeriod",
+          "targetPrice",
+          "stopLoss",
+          "coreReason",
+          "keyRisks",
+          "rawText"
+        ],
+        "additionalProperties": false
+      },
+      "AnalysisReport": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "analysisId": {
+            "type": "string",
+            "description": "Java公开ID，不等于Python内部ID",
+            "format": "uuid"
+          },
+          "reportVersion": {
+            "type": "integer",
+            "description": "",
+            "minimum": 1
+          },
+          "stockCode": {
+            "type": "string",
+            "description": "六位A股代码，保留前导零",
+            "pattern": "^\\d{6}$"
+          },
+          "analysisDate": {
+            "type": "string",
+            "description": "上海业务日期",
+            "format": "date"
+          },
+          "analysisMode": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "mock",
+              "model"
+            ]
+          },
+          "generatedAt": {
+            "type": "string",
+            "description": "RFC3339 UTC",
+            "format": "date-time"
+          },
+          "stock": {
+            "$ref": "#/components/schemas/StockSnapshot"
+          },
+          "chartData": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChartPoint"
+            },
+            "description": ""
+          },
+          "analysts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalystReport"
+            },
+            "description": ""
+          },
+          "routerWeights": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RouterWeight"
+            },
+            "description": ""
+          },
+          "managerDecision": {
+            "$ref": "#/components/schemas/ManagerDecision"
+          },
+          "riskAssessment": {
+            "$ref": "#/components/schemas/RiskAssessment"
+          },
+          "finalDecision": {
+            "$ref": "#/components/schemas/FinalDecision"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "资料缺口及不可用字段说明"
+            },
+            "description": ""
+          }
+        },
+        "required": [
+          "analysisId",
+          "reportVersion",
+          "stockCode",
+          "analysisDate",
+          "analysisMode",
+          "generatedAt",
+          "stock",
+          "chartData",
+          "analysts",
+          "routerWeights",
+          "managerDecision",
+          "riskAssessment",
+          "finalDecision",
+          "warnings"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "analysisId": "11111111-1111-4111-8111-111111111111",
+          "reportVersion": 1,
+          "stockCode": "000063",
+          "analysisDate": "2025-11-28",
+          "analysisMode": "mock",
+          "generatedAt": "2026-12-04T03:00:00Z",
+          "stock": {
+            "stockCode": "000063",
+            "stockName": "中兴通讯",
+            "analysisDate": "2025-11-28",
+            "currentPrice": null,
+            "changePercent": null,
+            "high": null,
+            "low": null,
+            "volumeText": null
+          },
+          "chartData": [],
+          "analysts": [],
+          "routerWeights": [],
+          "managerDecision": {
+            "summary": "示例方案",
+            "rawText": null,
+            "action": "HOLD",
+            "positionRatio": 0
+          },
+          "riskAssessment": {
+            "summary": "示例风险",
+            "rawText": null,
+            "keyRisks": []
+          },
+          "finalDecision": {
+            "action": "HOLD",
+            "positionRatio": 0,
+            "confidence": 0.5,
+            "confidenceSource": "MOCK",
+            "riskScore": null,
+            "holdingPeriod": null,
+            "targetPrice": null,
+            "stopLoss": null,
+            "coreReason": "协议示例：资料矛盾，暂观望",
+            "keyRisks": [],
+            "rawText": null
+          },
+          "warnings": [
+            "全部为协议演示，不代表该股票实际情况"
+          ]
+        }
+      },
+      "RoleReflection": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "role": {
+            "type": "string",
+            "description": ""
+          },
+          "content": {
+            "type": "string",
+            "description": ""
+          }
+        },
+        "required": [
+          "role",
+          "content"
+        ],
+        "additionalProperties": false
+      },
+      "WeightAdjustment": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "module": {
+            "type": "string",
+            "description": "模块名",
+            "enum": [
+              "market_analyst",
+              "news_analyst",
+              "fundamentals_analyst",
+              "industry_analyst",
+              "momentum_analyst",
+              "router",
+              "manager",
+              "risk_manager",
+              "final_decision"
+            ]
+          },
+          "currentWeight": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "比例，0.2表示20%",
+                "minimum": 0,
+                "maximum": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "比例，0.2表示20%"
+          },
+          "suggestedWeight": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "比例，0.2表示20%",
+                "minimum": 0,
+                "maximum": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "比例，0.2表示20%"
+          },
+          "reason": {
+            "type": "string",
+            "description": ""
+          }
+        },
+        "required": [
+          "module",
+          "currentWeight",
+          "suggestedWeight",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "ReflectionContent": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "summary": {
+            "type": "string",
+            "description": ""
+          },
+          "fullText": {
+            "type": "string",
+            "description": ""
+          },
+          "routerReflection": {
+            "type": "string",
+            "description": ""
+          },
+          "roleReflections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoleReflection"
+            },
+            "description": ""
+          },
+          "weeklySummary": {
+            "type": "string",
+            "description": ""
+          },
+          "weightAdjustments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WeightAdjustment"
+            },
+            "description": ""
+          },
+          "managerBlindSpots": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": ""
+            },
+            "description": ""
+          },
+          "riskSuggestions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": ""
+            },
+            "description": ""
+          },
+          "promptOptimizations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": ""
+            },
+            "description": ""
+          }
+        },
+        "required": [
+          "summary",
+          "fullText",
+          "routerReflection",
+          "roleReflections",
+          "weeklySummary",
+          "weightAdjustments",
+          "managerBlindSpots",
+          "riskSuggestions",
+          "promptOptimizations"
+        ],
+        "additionalProperties": false
+      },
+      "EnvironmentSimulation": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "outcomeDescription": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": ""
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "cash": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": ""
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "method": {
+            "type": "string",
+            "const": "LEGACY_SAME_DAY_CHANGE"
+          },
+          "isForwardValidation": {
+            "type": "boolean",
+            "const": false
+          }
+        },
+        "required": [
+          "outcomeDescription",
+          "cash",
+          "method",
+          "isForwardValidation"
+        ],
+        "additionalProperties": false
+      },
+      "ReflectionState": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "analysisId": {
+            "type": "string",
+            "description": "Java公开ID，不等于Python内部ID",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "PENDING",
+              "RUNNING",
+              "COMPLETED",
+              "FAILED",
+              "NOT_APPLICABLE",
+              "UNKNOWN",
+              "INTERRUPTED"
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": ""
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "content": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReflectionContent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "environmentSimulation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EnvironmentSimulation"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "errorCode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": ""
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "errorMessage": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": ""
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "RFC3339 UTC",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "analysisId",
+          "status",
+          "reason",
+          "content",
+          "environmentSimulation",
+          "errorCode",
+          "errorMessage",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "AnalysisEvent": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "analysisId": {
+            "type": "string",
+            "description": "Java公开ID，不等于Python内部ID",
+            "format": "uuid"
+          },
+          "eventId": {
+            "type": "integer",
+            "description": "",
+            "minimum": 1
+          },
+          "eventType": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "status_changed",
+              "module_completed",
+              "completed",
+              "failed",
+              "interrupted"
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "description": "RFC3339 UTC",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "SUBMITTING",
+              "RUNNING",
+              "COMPLETED",
+              "FAILED",
+              "UNKNOWN",
+              "INTERRUPTED"
+            ]
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "module": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "模块名",
+                "enum": [
+                  "market_analyst",
+                  "news_analyst",
+                  "fundamentals_analyst",
+                  "industry_analyst",
+                  "momentum_analyst",
+                  "router",
+                  "manager",
+                  "risk_manager",
+                  "final_decision"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "模块名"
+          },
+          "moduleResult": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "经白名单与递归脱敏的模块增量，不能含凭据、配置或服务器路径"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "经白名单与递归脱敏的模块增量，不能含凭据、配置或服务器路径"
+          },
+          "errorCode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": ""
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": ""
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          }
+        },
+        "required": [
+          "analysisId",
+          "eventId",
+          "eventType",
+          "occurredAt",
+          "status",
+          "progress",
+          "module",
+          "moduleResult",
+          "errorCode",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "ConversationCreate": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "默认新会话",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "ConversationRename": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "Conversation": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "conversationId": {
+            "type": "string",
+            "description": "Java公开ID，不等于Python内部ID",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "description": ""
+          },
+          "messageCount": {
+            "type": "integer",
+            "description": "",
+            "minimum": 0
+          },
+          "runtimeState": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "NEW",
+              "ACTIVE",
+              "BUSY",
+              "RUNTIME_LOST",
+              "TURN_UNKNOWN"
+            ]
+          },
+          "canContinue": {
+            "type": "boolean",
+            "description": ""
+          },
+          "pendingTool": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": ""
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "missingParameters": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": ""
+            },
+            "description": ""
+          },
+          "awaitingConfirmation": {
+            "type": "boolean",
+            "description": ""
+          },
+          "latestAnalysisId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Java公开ID，不等于Python内部ID",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Java公开ID，不等于Python内部ID"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "RFC3339 UTC",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "RFC3339 UTC",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "conversationId",
+          "title",
+          "messageCount",
+          "runtimeState",
+          "canContinue",
+          "pendingTool",
+          "missingParameters",
+          "awaitingConfirmation",
+          "latestAnalysisId",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "conversationId": "22222222-2222-4222-8222-222222222222",
+          "title": "中兴通讯分析",
+          "messageCount": 0,
+          "runtimeState": "NEW",
+          "canContinue": true,
+          "pendingTool": null,
+          "missingParameters": [],
+          "awaitingConfirmation": false,
+          "latestAnalysisId": null,
+          "createdAt": "2026-12-04T03:00:00Z",
+          "updatedAt": "2026-12-04T03:00:00Z"
+        }
+      },
+      "ConversationPage": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Conversation"
+            },
+            "description": ""
+          },
+          "page": {
+            "type": "integer",
+            "description": "从1开始",
+            "minimum": 1
+          },
+          "size": {
+            "type": "integer",
+            "description": "",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "total": {
+            "type": "integer",
+            "description": "",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "total"
+        ],
+        "additionalProperties": false
+      },
+      "ChatAction": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "navigate",
+              "retry",
+              "confirm",
+              "cancel"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "description": ""
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "固定前端路由"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "固定前端路由"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": ""
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          }
+        },
+        "required": [
+          "type",
+          "label",
+          "target",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      "Visualization": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "line",
+              "bar",
+              "metric"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "description": ""
+          },
+          "x": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": ""
+            },
+            "description": ""
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": ""
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "x",
+          "series"
+        ],
+        "additionalProperties": false
+      },
+      "ToolResult": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "tool": {
+            "type": "string",
+            "description": ""
+          },
+          "status": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "completed",
+              "partial",
+              "failed",
+              "running"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "description": ""
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "按工具定义；结构化taskId转换为Java analysisId"
+          },
+          "visualizations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Visualization"
+            },
+            "description": ""
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatAction"
+            },
+            "description": ""
+          }
+        },
+        "required": [
+          "tool",
+          "status",
+          "summary",
+          "data",
+          "visualizations",
+          "actions"
+        ],
+        "additionalProperties": false
+      },
+      "ChatMessage": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "messageId": {
+            "type": "string",
+            "description": "Java公开ID，不等于Python内部ID",
+            "format": "uuid"
+          },
+          "sequence": {
+            "type": "integer",
+            "description": "会话内单调递增",
+            "minimum": 1
+          },
+          "role": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "user",
+              "assistant",
+              "tool"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "text",
+              "parameter_request",
+              "confirmation",
+              "tool_progress",
+              "result",
+              "error"
+            ]
+          },
+          "content": {
+            "type": "string",
+            "description": ""
+          },
+          "tool": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": ""
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "missingParameters": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": ""
+            },
+            "description": ""
+          },
+          "analysisId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Java公开ID，不等于Python内部ID",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Java公开ID，不等于Python内部ID"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ToolResult"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "RFC3339 UTC",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "messageId",
+          "sequence",
+          "role",
+          "type",
+          "content",
+          "tool",
+          "missingParameters",
+          "analysisId",
+          "result",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "MessagePage": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatMessage"
+            },
+            "description": ""
+          },
+          "page": {
+            "type": "integer",
+            "description": "从1开始",
+            "minimum": 1
+          },
+          "size": {
+            "type": "integer",
+            "description": "",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "total": {
+            "type": "integer",
+            "description": "",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "total"
+        ],
+        "additionalProperties": false
+      },
+      "MessageCreate": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "clientMessageId": {
+            "type": "string",
+            "description": "会话内唯一的幂等标识",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "message": {
+            "type": "string",
+            "description": "trim后不能为空",
+            "minLength": 1,
+            "maxLength": 8000
+          }
+        },
+        "required": [
+          "clientMessageId",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "ChatTurn": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "conversationId": {
+            "type": "string",
+            "description": "Java公开ID，不等于Python内部ID",
+            "format": "uuid"
+          },
+          "clientMessageId": {
+            "type": "string",
+            "description": ""
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": ""
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatMessage"
+            },
+            "description": "仅本轮新增，含user消息，不是完整历史"
+          },
+          "state": {
+            "$ref": "#/components/schemas/Conversation"
+          }
+        },
+        "required": [
+          "conversationId",
+          "clientMessageId",
+          "replayed",
+          "messages",
+          "state"
+        ],
+        "additionalProperties": false
+      },
+      "HttpSettings": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "固定服务端http(s)地址",
+            "format": "uri"
+          },
+          "method": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "GET",
+              "POST"
+            ],
+            "default": "POST"
+          },
+          "timeoutSeconds": {
+            "type": "number",
+            "description": "",
+            "default": 10,
+            "exclusiveMinimum": 0,
+            "maximum": 300
+          },
+          "requestMapping": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "内部入参名→对方请求字段"
+          },
+          "responseMapping": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "本地结果名→对方响应a.b路径"
+          },
+          "summaryField": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": ""
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "additionalProperties": false
+      },
+      "AlgorithmDefinition": {
+        "type": "object",
+        "description": "python必须绑定localTool且http为空；http类型相反。名称不可修改。",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "",
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,63}$"
+          },
+          "description": {
+            "type": "string",
+            "description": "",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "requiredParameters": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
+            },
+            "description": "",
+            "maxItems": 50,
+            "uniqueItems": true
+          },
+          "kind": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "python",
+              "http"
+            ]
+          },
+          "localTool": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": ""
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "http": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HttpSettings"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "kind"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "python"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "required": [
+                "localTool"
+              ],
+              "properties": {
+                "localTool": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "http": {
+                  "type": "null"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "http"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "required": [
+                "http"
+              ],
+              "properties": {
+                "http": {
+                  "$ref": "#/components/schemas/HttpSettings"
+                },
+                "localTool": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        ],
+        "example": {
+          "name": "stock_prediction",
+          "description": "启动股票分析",
+          "requiredParameters": [
+            "stockCode",
+            "analysisDate"
+          ],
+          "kind": "python",
+          "localTool": "stock_prediction",
+          "http": null
+        }
+      },
+      "AlgorithmList": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlgorithmDefinition"
+            },
+            "description": ""
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "LocalTool": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": ""
+          },
+          "description": {
+            "type": "string",
+            "description": ""
+          },
+          "requiredParameters": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
+            },
+            "description": ""
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "requiredParameters"
+        ],
+        "additionalProperties": false
+      },
+      "LocalToolList": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocalTool"
+            },
+            "description": ""
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "LlmSettings": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "baseUrl": {
+            "type": "string",
+            "description": "",
+            "format": "uri"
+          },
+          "quickThinkLlm": {
+            "type": "string",
+            "description": ""
+          },
+          "deepThinkLlm": {
+            "type": "string",
+            "description": ""
+          },
+          "timeout": {
+            "type": "integer",
+            "description": "秒",
+            "minimum": 1
+          },
+          "maxRetries": {
+            "type": "integer",
+            "description": "",
+            "minimum": 0
+          },
+          "apiKeyConfigured": {
+            "type": "boolean",
+            "description": ""
+          },
+          "maskedApiKey": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": ""
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          }
+        },
+        "required": [
+          "baseUrl",
+          "quickThinkLlm",
+          "deepThinkLlm",
+          "timeout",
+          "maxRetries",
+          "apiKeyConfigured",
+          "maskedApiKey"
+        ],
+        "additionalProperties": false
+      },
+      "DataSettings": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "dataSource": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "local_file",
+              "baostock",
+              "tushare"
+            ]
+          },
+          "crawlUrl": {
+            "type": "string",
+            "description": "",
+            "format": "uri"
+          },
+          "dataDir": {
+            "type": "string",
+            "description": ""
+          },
+          "dataCache": {
+            "type": "string",
+            "description": ""
+          },
+          "resultDir": {
+            "type": "string",
+            "description": ""
+          },
+          "tushareTokenConfigured": {
+            "type": "boolean",
+            "description": ""
+          },
+          "maskedTushareToken": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": ""
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          }
+        },
+        "required": [
+          "dataSource",
+          "crawlUrl",
+          "dataDir",
+          "dataCache",
+          "resultDir",
+          "tushareTokenConfigured",
+          "maskedTushareToken"
+        ],
+        "additionalProperties": false
+      },
+      "Settings": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "llmConfig": {
+            "$ref": "#/components/schemas/LlmSettings"
+          },
+          "dataConfig": {
+            "$ref": "#/components/schemas/DataSettings"
+          }
+        },
+        "required": [
+          "llmConfig",
+          "dataConfig"
+        ],
+        "additionalProperties": false
+      },
+      "LlmSettingsPatch": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "baseUrl": {
+            "type": "string",
+            "description": "",
+            "format": "uri"
+          },
+          "quickThinkLlm": {
+            "type": "string",
+            "description": "",
+            "minLength": 1
+          },
+          "deepThinkLlm": {
+            "type": "string",
+            "description": "",
+            "minLength": 1
+          },
+          "timeout": {
+            "type": "integer",
+            "description": "",
+            "minimum": 1
+          },
+          "maxRetries": {
+            "type": "integer",
+            "description": "",
+            "minimum": 0
+          },
+          "apiKey": {
+            "type": "string",
+            "description": "只写，不回显",
+            "minLength": 1,
+            "writeOnly": true
+          },
+          "clearApiKey": {
+            "type": "boolean",
+            "description": "",
+            "default": false
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "minProperties": 1
+      },
+      "DataSettingsPatch": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "dataSource": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "local_file",
+              "baostock",
+              "tushare"
+            ]
+          },
+          "crawlUrl": {
+            "type": "string",
+            "description": "",
+            "format": "uri"
+          },
+          "dataDir": {
+            "type": "string",
+            "description": "",
+            "minLength": 1
+          },
+          "dataCache": {
+            "type": "string",
+            "description": "",
+            "minLength": 1
+          },
+          "resultDir": {
+            "type": "string",
+            "description": "",
+            "minLength": 1
+          },
+          "tushareToken": {
+            "type": "string",
+            "description": "只写",
+            "minLength": 1,
+            "writeOnly": true
+          },
+          "clearTushareToken": {
+            "type": "boolean",
+            "description": "",
+            "default": false
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "minProperties": 1
+      },
+      "SettingsPatch": {
+        "type": "object",
+        "description": "",
+        "properties": {
+          "llmConfig": {
+            "$ref": "#/components/schemas/LlmSettingsPatch"
+          },
+          "dataConfig": {
+            "$ref": "#/components/schemas/DataSettingsPatch"
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "minProperties": 1
+      },
+      "Dataset": {
+        "type": "object",
+        "properties": {
+          "stockCode": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$"
+          },
+          "dataType": {
+            "type": "string",
+            "enum": [
+              "technical_indicators",
+              "news",
+              "fundamentals_balance",
+              "fundamentals_income",
+              "fundamentals_cashflow",
+              "result"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rowCount": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "dateFrom": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "dateTo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "errorMessage": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "stockCode",
+          "dataType",
+          "label",
+          "fileName",
+          "sizeBytes",
+          "rowCount",
+          "dateFrom",
+          "dateTo",
+          "updatedAt",
+          "errorMessage"
+        ],
+        "additionalProperties": false
+      },
+      "DatasetPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Dataset"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "size"
+        ],
+        "additionalProperties": false
+      },
+      "FetchJobPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FetchJob"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "size"
+        ],
+        "additionalProperties": false
+      },
+      "DataRows": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "stockCode": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$"
+          },
+          "dataType": {
+            "type": "string",
+            "enum": [
+              "technical_indicators",
+              "news",
+              "fundamentals_balance",
+              "fundamentals_income",
+              "fundamentals_cashflow",
+              "result"
+            ]
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "size",
+          "stockCode",
+          "dataType",
+          "columns"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "responses": {
+      "Error400": {
+        "description": "请求格式错误",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error404": {
+        "description": "资源不存在",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error409": {
+        "description": "状态/幂等冲突",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error410": {
+        "description": "资源已归档",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error413": {
+        "description": "上传超限",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error415": {
+        "description": "文件类型不支持",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error422": {
+        "description": "参数或资料校验失败",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error500": {
+        "description": "内部错误",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error502": {
+        "description": "上游响应或调用失败",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error503": {
+        "description": "依赖/配置不可用",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error504": {
+        "description": "调用超时",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+**/node_modules/
+**/dist/
+**/target/
+**/.venv/
+**/__pycache__/
+**/.pytest_cache/
+.runtime/
+*.log
+**/.env
+**/server_runtime_config.json
+**/algorithm_registry.json
+python-worker/data_cache/
+python-worker/module_outputs/
+python-worker/eval_results/

@@ -1,0 +1,4 @@
+# Copy to ../.runtime/database.properties. Do not put private credentials in Git.
+spring.datasource.url=jdbc:mysql://127.0.0.1:3306/analyst_refactor?useUnicode=true&characterEncoding=utf8&connectionTimeZone=UTC
+spring.datasource.username=analyst
+spring.datasource.password=REPLACE_WITH_PRIVATE_PASSWORD

@@ -1,0 +1,7 @@
+spring:
+  config:
+    import: optional:file:../.runtime/database.properties
+  datasource:
+    url: ${DB_URL:jdbc:mysql://127.0.0.1:3306/analyst_refactor?useUnicode=true&characterEncoding=utf8&connectionTimeZone=UTC}
+    username: ${DB_USERNAME:analyst}
+    password: ${DB_PASSWORD}

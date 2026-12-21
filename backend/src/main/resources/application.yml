@@ -1,0 +1,16 @@
+server:
+  address: 127.0.0.1
+  port: ${SERVER_PORT:8080}
+spring:
+  profiles:
+    default: mysql
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 21MB
+worker:
+  base-url: ${WORKER_BASE_URL:http://127.0.0.1:8010}
+  timeout-seconds: ${WORKER_TIMEOUT_SECONDS:120}
+  sync-delay-ms: ${WORKER_SYNC_DELAY_MS:1500}
