@@ -3,7 +3,7 @@ import { onMounted, onUnmounted } from "vue";
 import { useWorkspace } from "./stores/workspace";
 const workspace = useWorkspace();
 const links = [
-  ['/market', '行情', '行情中心'],
+  ["/market", "行情", "行情中心"],
   ["/analysis", "01", "分析工作台"],
   ["/history", "02", "分析历史"],
   ["/chat", "03", "智能对话"],

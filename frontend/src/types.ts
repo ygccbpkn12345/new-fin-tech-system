@@ -167,6 +167,7 @@ export interface FetchJob {
   } | null;
 }
 export interface Dataset {
+  recentQuotes?: Record<string, string>[];
   stockCode: string;
   dataType: string;
   label: string;

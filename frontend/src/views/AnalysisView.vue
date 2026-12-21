@@ -398,9 +398,9 @@ function percent(v: number | null | undefined) {
             {{
               reflection?.reason ||
               reflection?.errorMessage ||
-              (reflection?.status === 'COMPLETED'
-                ? '本次没有可展示的反思文本。'
-                : '后台反思尚未完成，主报告已可阅读。')
+              (reflection?.status === "COMPLETED"
+                ? "本次没有可展示的反思文本。"
+                : "后台反思尚未完成，主报告已可阅读。")
             }}
           </p>
           <el-alert

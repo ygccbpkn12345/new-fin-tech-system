@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, watch } from "vue";
-import * as echarts from "echarts";
+import * as echarts from "../lib/charts";
 import type { Report } from "../types";
 const props = defineProps<{ points: Report["chartData"] }>();
 const root = ref<HTMLDivElement>();

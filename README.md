@@ -51,7 +51,7 @@ Java 的 JSON 资源表以 `(id, kind)` 标识记录，主任务、报告、反�
 
 端口固定，前端端口占用会报错。默认监听本机，未提供公网部署鉴权。每个服务在当前终端运行，用 Ctrl+C 停止。
 
-`start.ps1` 优先使用新 worker 自己的虚拟环境或 `ANALYST_PYTHON`。在当前机器也能只读借用原项目的 Python 3.12 包，绕开原虚拟环境启动器中的旧路径；**不会复制或修改旧环境**。独立部署请安装本项目依赖，不依赖该兼容路径。
+启动脚本优先使用项目内的 Python 3.12 虚拟环境，也可显式指定解释器。默认安装使用 requirements.lock。
 
 ## 首次安装 / 换机器
 
@@ -162,3 +162,32 @@ python .\scripts\smoke.py
 接口字段和迁移映射详见 [接口文档](docs/api/analyst-refactor-api-v1.md) 与 [OpenAPI](docs/api/analyst-refactor-openapi-v1.json)。
 
 数据管理新增接口与操作验收见 [数据管理说明](docs/api/data-management.md)。目录读取当前文件，沿用抓取和上传的替换规则；抓取记录不包含旧文件版本快照。
+
+## 质量检查与版本管理
+
+使用独立分支开发，提交前执行以下检查。推送和拉取请求会触发 GitHub Actions 验证。部署由项目维护者单独执行。
+
+```powershell
+cd frontend
+npm ci
+npm run format:check
+npm run java:check
+npm run lint
+npm test
+npm run build
+cd ../backend
+mvn verify
+cd ..
+python -m pip install ruff==0.15.1
+ruff check python-worker
+ruff format --check python-worker/services/data_catalog.py python-worker/tests/test_data_catalog.py scripts/worker.py
+.\python-worker\.venv\Scripts\python.exe scripts/worker.py test
+```
+
+在 frontend 目录运行 `npm run format` 和 `npm run java:format` 可统一前端及 Java 源文件格式。Python 静态检查覆盖 Worker，格式检查先覆盖行情目录及测试、启动脚本。
+
+修改 Python 依赖时更新 python-worker/pyproject.toml，使用 Python 3.12 和 uv 0.14.0 在仓库根目录重新生成默认环境的锁文件。真实模型依赖单独安装。
+
+```powershell
+uv pip compile python-worker/pyproject.toml --python 3.12 --universal --no-header --no-annotate -o python-worker/requirements.lock
+```

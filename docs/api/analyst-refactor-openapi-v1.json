@@ -6654,6 +6654,12 @@
             "type": "integer",
             "minimum": 0
           },
+          "recentQuotes": {
+            "description": "技术行情最近两个交易日的价格，按日期升序排列",
+            "type": "array",
+            "maxItems": 2,
+            "items": { "type": "object", "additionalProperties": { "type": "string" } }
+          },
           "rowCount": {
             "type": [
               "integer",

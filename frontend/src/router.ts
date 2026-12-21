@@ -1,13 +1,17 @@
 import { createRouter, createWebHistory } from "vue-router";
-import AnalysisView from "./views/AnalysisView.vue";
+
 export default createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/market', component: () => import('./views/MarketView.vue'), meta: { title: '行情中心' } },
+    {
+      path: "/market",
+      component: () => import("./views/MarketView.vue"),
+      meta: { title: "行情中心" },
+    },
     { path: "/", redirect: "/analysis" },
     {
       path: "/analysis",
-      component: AnalysisView,
+      component: () => import("./views/AnalysisView.vue"),
       meta: { title: "分析工作台" },
     },
     {

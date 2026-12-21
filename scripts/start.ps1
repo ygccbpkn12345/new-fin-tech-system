@@ -8,15 +8,9 @@ New-Item -ItemType Directory -Path (Join-Path $projectRoot '.runtime') -Force | 
 if($Service -eq 'worker') {
  if(-not $Python) {
   $localPython=Join-Path $projectRoot 'python-worker/.venv/Scripts/python.exe'
-  $workspaceRoot=Split-Path -Parent (Split-Path -Parent $projectRoot)
-  $legacyPython=Join-Path $workspaceRoot '服务大赛/.tools/python/python.exe'
-  $legacyPackages=Join-Path $workspaceRoot '服务大赛/服务大赛/Analyst/.venv/Lib/site-packages'
   if(Test-Path -LiteralPath $localPython){$Python=$localPython}
   elseif($env:ANALYST_PYTHON){$Python=$env:ANALYST_PYTHON}
-  elseif((Test-Path -LiteralPath $legacyPython) -and (Test-Path -LiteralPath $legacyPackages)) {
-   $Python=$legacyPython
-   $env:WORKER_SITE_PACKAGES=$legacyPackages
-  } else {$Python='python'}
+  else {throw 'Run scripts/setup.ps1 with Python 3.12 first or set ANALYST_PYTHON.'}
  }
  & $Python (Join-Path $PSScriptRoot 'worker.py')
 } elseif($Service -eq 'frontend') {
