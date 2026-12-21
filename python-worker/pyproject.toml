@@ -5,6 +5,9 @@ description = "Analyst stock analysis worker"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "pymysql>=1.1.2,<2",
+    "pypinyin>=0.54,<1",
+    "requests>=2.32,<3",
     "akshare==1.17.93",
     "chromadb==1.5.5",
     # Chroma MiniLM calls enable_truncation and enable_padding, removed in 1.0.

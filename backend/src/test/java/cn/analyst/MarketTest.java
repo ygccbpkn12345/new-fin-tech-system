@@ -1,0 +1,69 @@
+package cn.analyst;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+
+@SpringBootTest(
+  properties = {
+    "spring.datasource.url=jdbc:h2:mem:market;MODE=MySQL;DB_CLOSE_DELAY=-1",
+  }
+)
+@AutoConfigureMockMvc
+@ActiveProfiles("h2")
+class MarketTest {
+
+  @Autowired
+  MockMvc mvc;
+
+  @Autowired
+  JdbcTemplate db;
+
+  @Test
+  void readsSyncedQuotesAndAllSearchFormsWithoutWorker() throws Exception {
+    db.update(
+      "INSERT INTO market_stock(code,exchange_code,stock_name,pinyin,initials,active,latest_day,previous_day) VALUES ('000063','SZ','中兴通讯','ZHONGXINGTONGXUN','ZXTX',TRUE,'2026-01-09','2026-01-08'),('000064','SZ','已退市','YITUISHI','YTS',FALSE,NULL,NULL)"
+    );
+    db.update(
+      "INSERT INTO market_daily VALUES ('000063','2026-01-09',11,12,10,12,111),('000063','2026-01-08',10,11,9,10,222)"
+    );
+    db.update(
+      "INSERT INTO market_sync VALUES ('test','2026-01-09','2026-01-09','COMPLETED',1,1,0,2,'2026-01-09')"
+    );
+    for (String q : new String[] {
+      "",
+      "000063",
+      "0000",
+      "中兴",
+      "通讯",
+      "zxtx",
+      "ZhongXingTongXun",
+    }) {
+      mvc
+        .perform(get("/api/v1/market/stocks").param("keyword", q))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.total").value(1))
+        .andExpect(jsonPath("$.data.items[0].stockName").value("中兴通讯"))
+        .andExpect(jsonPath("$.data.items[0].recentQuotes[1].close").value(12))
+        .andExpect(jsonPath("$.data.sync.latestDay").value("2026-01-09"));
+    }
+    mvc
+      .perform(get("/api/v1/market/stocks/000063/bars?size=1&page=2"))
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.data.items[0].date").value("2026-01-08"))
+      .andExpect(jsonPath("$.data.total").value(2));
+    mvc
+      .perform(get("/api/v1/market/stocks/000063/bars?size=501"))
+      .andExpect(status().isUnprocessableEntity());
+    mvc
+      .perform(get("/api/v1/market/stocks?keyword=_"))
+      .andExpect(status().isUnprocessableEntity());
+  }
+}

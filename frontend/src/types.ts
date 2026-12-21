@@ -219,3 +219,22 @@ export interface Algorithm {
     summaryField?: string | null;
   } | null;
 }
+
+export interface MarketStock {
+  stockCode: string;
+  stockName: string;
+  exchange: string;
+  recentQuotes: { date: string; close: number }[];
+  updatedAt: string | null;
+  errorMessage: string | null;
+}
+export interface MarketSync {
+  state: string;
+  startedAt: string;
+  finishedAt: string | null;
+  total: number;
+  processed: number;
+  failures: number;
+  writtenRows: number;
+  latestDay: string | null;
+}

@@ -2,6 +2,6 @@ spring:
   config:
     import: optional:file:../.runtime/database.properties
   datasource:
-    url: ${DB_URL:jdbc:mysql://127.0.0.1:3306/analyst_refactor?useUnicode=true&characterEncoding=utf8&connectionTimeZone=UTC}
-    username: ${DB_USERNAME:analyst}
+    url: ${DB_URL:jdbc:mysql://127.0.0.1:3306/new_fin_tech_system?useUnicode=true&characterEncoding=utf8&connectionTimeZone=UTC}
+    username: ${DB_USERNAME:fintech_app}
     password: ${DB_PASSWORD}

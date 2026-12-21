@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { api, errorText } from "../api";
-import type { Dataset } from "../types";
+import type { MarketStock, MarketSync } from "../types";
 import { bars, change, format } from "../lib/market.mjs";
 import MarketChart from "../components/MarketChart.vue";
-type Quote = Dataset & {
+type Quote = MarketStock & {
   last: ReturnType<typeof bars>[number] | undefined;
   percent: number | null;
   failure: string;
@@ -22,6 +22,16 @@ const loading = ref(false),
 const count = ref(60),
   mode = ref("日K"),
   sort = ref("default");
+const sync = ref<MarketSync | null>(null);
+const syncLabel = computed(() => {
+  const item = sync.value;
+  if (!item) return "等待首次同步";
+  if (item.state === "RUNNING")
+    return `同步中 ${item.processed} / ${item.total}`;
+  if (item.state === "PARTIAL") return `${item.failures} 只待重试`;
+  if (item.state !== "COMPLETED") return "同步中断，保留历史数据";
+  return `数据截至 ${item.latestDay}`;
+});
 let listRequest = 0,
   chartRequest = 0,
   disposed = false;
@@ -59,10 +69,7 @@ async function select(entry: Quote) {
   chartLoading.value = true;
   const request = ++chartRequest;
   try {
-    const result = await api.dataRows(entry.stockCode, "technical_indicators", {
-      page: 1,
-      size: 100,
-    });
+    const result = await api.marketBars(entry.stockCode);
     if (request !== chartRequest || disposed) return;
     points.value = bars(result.items);
   } catch (e) {
@@ -73,10 +80,6 @@ async function select(entry: Quote) {
 }
 async function load() {
   const code = search.value.trim();
-  if (code && !/^\d{6}$/.test(code)) {
-    error.value = "请输入完整的六位股票代码，或清空查看全部。";
-    return;
-  }
   const request = ++listRequest;
   ++chartRequest;
   chartLoading.value = false;
@@ -87,12 +90,9 @@ async function load() {
   const previous = selected.value?.stockCode;
   selected.value = undefined;
   try {
-    const data = await api.datasets({
-      stockCode: code,
-      dataType: "technical_indicators",
-      page: page.value,
-      size: 10,
-    });
+    const data = await api.marketStocks(code, page.value);
+    if (request !== listRequest || disposed) return;
+    sync.value = data.sync;
     const result = data.items.map((item) => {
       const rows = bars(item.recentQuotes ?? []);
       const last = rows.at(-1);
@@ -132,14 +132,15 @@ onUnmounted(() => {
       <div>
         <div class="eyebrow">MARKET DATA</div>
         <h1>行情中心</h1>
-        <p>从股票列表到价格走势，查看已保存的历史日行情。</p>
+        <p>新浪财经 · 沪深北 A 股收盘日线 · {{ syncLabel }}</p>
       </div>
-      <RouterLink to="/data"><el-button>抓取 / 上传数据</el-button></RouterLink>
+      <span class="small muted">北京时间 17:10 同步，20:10、22:10 补查</span>
     </div>
     <div class="market-summary">
-      <div><span>行情范围</span><strong>本地历史日线</strong></div>
+      <div><span>行情范围</span><strong>沪深北 A 股</strong></div>
       <div>
-        <span>已保存股票</span><strong>{{ total }}<small> 只</small></strong>
+        <span>{{ search.trim() ? "匹配股票" : "股票总数" }}</span
+        ><strong>{{ total }}<small> 只</small></strong>
       </div>
       <div>
         <span>本页上涨 / 下跌</span
@@ -149,7 +150,7 @@ onUnmounted(() => {
         >
       </div>
       <div>
-        <span>数据口径</span><strong>保存价格<small> · 非实时</small></strong>
+        <span>数据口径</span><strong>不复权<small> · 非实时</small></strong>
       </div>
     </div>
     <el-alert
@@ -174,8 +175,9 @@ onUnmounted(() => {
         <el-input
           v-model="search"
           clearable
-          placeholder="输入六位股票代码"
-          aria-label="股票代码"
+          placeholder="代码 / 名称 / 拼音或首字母"
+          aria-label="股票代码、名称或拼音"
+          maxlength="64"
           @keyup.enter="query"
           @clear="query"
           ><template #append
@@ -183,12 +185,12 @@ onUnmounted(() => {
           ></el-input
         >
         <el-select v-model="sort" aria-label="行情排序" class="section-gap"
-          ><el-option label="文件更新顺序" value="default" /><el-option
+          ><el-option label="股票代码顺序" value="default" /><el-option
             label="本页涨幅优先"
             value="up" /><el-option label="本页跌幅优先" value="down"
         /></el-select>
         <div class="quote-table-head">
-          <span>代码 / 行情日期</span><span>收盘价</span><span>涨跌幅</span>
+          <span>股票 / 行情日期</span><span>收盘价</span><span>涨跌幅</span>
         </div>
         <button
           v-for="entry in ordered"
@@ -199,10 +201,11 @@ onUnmounted(() => {
           :aria-pressed="selected?.stockCode === entry.stockCode"
         >
           <span
-            ><strong>{{ entry.stockCode }}</strong
+            ><strong>{{ entry.stockName }}</strong
+            ><small>{{ entry.exchange }} {{ entry.stockCode }}</small
             ><small>{{ entry.last?.date || "暂无有效行情" }}</small
             ><small v-if="entry.failure" class="quote-error"
-              >读取失败，点击重试</small
+              >同步异常，显示已存数据</small
             ></span
           ><b :class="tone(entry.percent)">{{ format(entry.last?.close) }}</b
           ><b :class="tone(entry.percent)"
@@ -212,7 +215,7 @@ onUnmounted(() => {
         </button>
         <el-empty
           v-if="!loading && !entries.length"
-          description="暂无行情，请先抓取或上传日线数据"
+          description="暂无匹配的股票"
           :image-size="65"
         />
         <el-pagination
@@ -226,7 +229,7 @@ onUnmounted(() => {
           @current-change="load"
         />
         <p class="small muted">
-          涨跌幅按相邻两个已保存交易日的收盘价计算；不同股票的行情日期可能不同。
+          涨跌幅按相邻两个已保存交易日的收盘价计算；停牌等情况可能导致各股最近交易日不同。
         </p>
       </section>
       <section
@@ -235,10 +238,17 @@ onUnmounted(() => {
         aria-label="个股行情详情"
       >
         <template v-if="selected">
+          <el-alert
+            v-if="latest && sync?.latestDay && latest.date < sync.latestDay"
+            type="warning"
+            :closable="false"
+            :title="`该股最近交易日为 ${latest.date}，尚无 ${sync.latestDay} 日线`"
+          />
           <div class="row-between">
             <div>
               <div class="eyebrow">个股行情</div>
               <h2>
+                {{ selected.stockName }} · {{ selected.exchange }}
                 {{ selected.stockCode }}
                 <el-tag type="info" size="small">历史日线</el-tag>
               </h2>
@@ -283,17 +293,19 @@ onUnmounted(() => {
                   <dd>{{ format(points.at(-2)?.close) }}</dd>
                 </div>
                 <div>
-                  <dt>成交量（原始单位）</dt>
+                  <dt>成交量（股）</dt>
                   <dd>{{ format(latest.volume, 0) }}</dd>
                 </div>
                 <div>
-                  <dt>文件更新（北京时间）</dt>
+                  <dt>入库时间（北京时间）</dt>
                   <dd>
                     {{
-                      new Date(selected.updatedAt).toLocaleString("zh-CN", {
-                        timeZone: "Asia/Shanghai",
-                        hour12: false,
-                      })
+                      selected.updatedAt
+                        ? new Date(selected.updatedAt).toLocaleString("zh-CN", {
+                            timeZone: "Asia/Shanghai",
+                            hour12: false,
+                          })
+                        : "—"
                     }}
                   </dd>
                 </div>
@@ -308,8 +320,9 @@ onUnmounted(() => {
               ><el-radio-group v-model="count" size="small"
                 ><el-radio-button :value="20">近20条</el-radio-button
                 ><el-radio-button :value="60">近60条</el-radio-button
-                ><el-radio-button :value="100"
-                  >近100条</el-radio-button
+                ><el-radio-button :value="100">近100条</el-radio-button
+                ><el-radio-button :value="250"
+                  >近250条</el-radio-button
                 ></el-radio-group
               >
             </div>
@@ -319,7 +332,7 @@ onUnmounted(() => {
             <MarketChart :points="points" :count="count" :mode="mode" />
             <p class="small muted">
               展示最近 {{ Math.min(count, points.length) }} 条有效记录 ·
-              均线按已加载记录计算 · 复权口径以来源为准 ·
+              均线按已加载记录计算 · 不复权，除权除息日可能出现价格跳空 ·
               滚轮缩放，拖动底部滑块查看区间。
             </p>
             <details class="market-records">

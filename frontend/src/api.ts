@@ -1,6 +1,8 @@
 import { request } from "./lib/http.mjs";
 import type {
   Page,
+  MarketStock,
+  MarketSync,
   Stock,
   Task,
   Report,
@@ -38,6 +40,14 @@ function query(params: Record<string, unknown>) {
   return "?" + q.toString();
 }
 export const api = {
+  marketStocks: (keyword: string, page: number) =>
+    call<Page<MarketStock> & { sync: MarketSync | null }>(
+      "/market/stocks" + query({ keyword, page, size: 10 }),
+    ),
+  marketBars: (code: string) =>
+    call<{ items: Record<string, string | number>[]; total: number }>(
+      `/market/stocks/${encodeURIComponent(code)}/bars?size=250`,
+    ),
   health: () =>
     call<{ status: string; dependencies: { name: string; status: string }[] }>(
       "/health",

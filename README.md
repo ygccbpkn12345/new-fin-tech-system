@@ -71,18 +71,20 @@ Java 的 JSON 资源表以 `(id, kind)` 标识记录，主任务、报告、反�
 
 ## 数据库
 
-默认使用 **MySQL 8.0**，数据库名 `analyst_refactor`；启动时 Flyway 自动建表。业务记录、分析报告、聊天和抓取历史保存在 MySQL，行情、新闻及财报 CSV 继续保存在 Python 数据目录。
+默认使用 **MySQL 8.0**，数据库名 `new_fin_tech_system`；启动时 Flyway 自动建表，业务读写由 MyBatis 执行。业务记录、分析报告、聊天和抓取历史保存在 MySQL，行情中心的股票信息和历史日线也保存在 MySQL。分析师使用的 CSV 仍保存在 Python 数据目录。
+
+本机若已配置独立实例，`scripts/start.ps1 -Service backend` 会检查 `.runtime/mysql-app.ini` 和私有连接配置，必要时在 127.0.0.1:19307 启动本机 MySQL。该实例的数据保存在 `.runtime/mysql-app/`，请保留此目录及私有配置。未配置独立实例时使用下方常规 3306 配置。
 
 先创建专用数据库，使用区分大小写的排序规则，避免不同幂等键被视为同一个键：
 
 ```sql
-CREATE DATABASE analyst_refactor CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin;
+CREATE DATABASE new_fin_tech_system CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin;
 ```
 
-为该数据库创建专用账号并授权。将 `backend/database.properties.example` 复制到 `.runtime/database.properties`，填写实际账号、密码；这个私有文件已经被 Git 忽略，启动脚本会通过 MySQL 配置加载它。也可以在 **Java 终端**使用环境变量：
+为该数据库创建仅限本机使用的专用账号 `fintech_app`，仅授予新库的建表、索引和业务读写权限。将 `backend/database.properties.example` 复制到 `.runtime/database.properties`，填写实际账号、密码；这个私有文件已经被 Git 忽略，启动脚本会通过 MySQL 配置加载它。也可以在 **Java 终端**使用环境变量：
 
 ```powershell
-$env:DB_URL = 'jdbc:mysql://127.0.0.1:3306/analyst_refactor?useUnicode=true&characterEncoding=utf8&connectionTimeZone=UTC'
+$env:DB_URL = 'jdbc:mysql://127.0.0.1:3306/new_fin_tech_system?useUnicode=true&characterEncoding=utf8&connectionTimeZone=UTC'
 $env:DB_USERNAME = '你分配给此数据库的账号'
 $env:DB_PASSWORD = '你自己的密码'
 .\scripts\start.ps1 -Service backend
@@ -219,3 +221,15 @@ node ../../scripts/qwen_server.mjs
 ```
 
 脚本在独立目录中创建测试记忆与结果，通过 FastAPI 测试客户端发起 000063 的 2026-11-17 历史分析。验证 5 位分析师、路由、经理、风控、最终决策、下一交易日结果、路由复盘和 3 个角色的复盘。每次是独立单日任务，未达到七日周复盘条件。没有下一交易日数据时不生成复盘。收盘到下一收盘的比较不含交易成本或成交模拟。小模型的文本和权重仅用于流程验证。
+
+
+## 沪深北 A 股行情中心
+
+行情中心从新浪财经获取 A 股名单和不复权日 K 线，成交量单位为股。巨潮资讯提供拼音简称，全拼由 pypinyin 生成。首次每只股票最多加载近 250 个交易日，之后保留历史并增量写入。停牌或未成交时显示最近可用日期。公开数据源可能延迟或限流，本功能不提供盘中实时报价。
+
+按上文安装 python-worker/.venv 依赖，从 backend 目录启动 mysql 配置的后端。同步程序仅允许本机 new_fin_tech_system 库。可通过 market.worker-dir 和 market.python 指定路径。启动一分钟后检查缺失数据，每隔 24 小时检查一次，周一到周五北京时间 17:10、20:10、22:10 也会检查。market.sync.enabled=false 可关闭同步。后端停机时不会触发任务。
+
+通过上证指数日线确认已结束的交易日。名单异常时保留原名单，个股失败时保留已有数据并在后续任务重试。查看 market_sync 的任务状态及 market_stock.sync_error 定位异常。MySQL 命名锁避免并发同步，按代码和日期唯一写入，并复查上次末条日线。
+
+- `GET /api/v1/market/stocks?keyword=zxtx&page=1&size=10` 支持代码、中文名称、拼音全拼和首字母。
+- `GET /api/v1/market/stocks/000063/bars?page=1&size=250` 分页读取个股日线。
