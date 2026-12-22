@@ -16,7 +16,12 @@ def execution_simulation_node(state) -> dict:
         action, pos_pct = "观望", 0.0
     position_ratio = pos_pct / 100.0
     # 获取真实涨跌幅
-    next_date, pct_change = next_session_return(current_date_str, symbol)
+    if "mysql_snapshot" in state:
+        from services.analysis_market import outcome
+        close = state["mysql_snapshot"]["bars"][-1]["close"]
+        next_date, pct_change = outcome(symbol, current_date_str, close)
+    else:
+        next_date, pct_change = next_session_return(current_date_str, symbol)
     if pct_change is None:
         return {"actual_outcome": "", "cash": cash, "outcome_unavailable": True}
     if action == "买入":

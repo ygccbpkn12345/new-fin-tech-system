@@ -1,3 +1,4 @@
+from services.local_evidence import review_focus
 from services.weight_validation import normalized_weights
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
@@ -109,6 +110,12 @@ def create_semantic_gradient_descent_reflection(llm, memories):
         """),
         ])
 
+        if "mysql_snapshot" in state:
+            role_prompt = ChatPromptTemplate.from_template(
+                "你是复盘审计官。角色：{role_name}。原方案：{decision_plan}。"
+                "次日结果：{actual_outcome}。仅依据以上资料，针对下次复盘只选择一个核查项：[量价波动/数据覆盖/仓位风险]。"
+                "不要编造未提供的事件或回测结论。"
+            )
         roles_memories = memories[1:]
         chain = role_prompt | llm | StrOutputParser()
         plans = [trader_plan, risk_plan, final_decision]
@@ -123,6 +130,9 @@ def create_semantic_gradient_descent_reflection(llm, memories):
                 "decision_plan": plan,
                 "actual_outcome": actual_outcome
             })
+            if "mysql_snapshot" in state:
+                reflection_result = review_focus(reflection_result, state, reflection=True)
+                reflection_result = f"{role}：{reflection_result}"
             memory_key = f"Situation Summary:\n{curr_situation}"
             memory.add_situations([(memory_key, reflection_result)])
             all_new_beliefs.append(reflection_result)

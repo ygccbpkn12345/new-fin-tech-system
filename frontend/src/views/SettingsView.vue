@@ -148,7 +148,9 @@ onMounted(load);
         <el-form label-position="top"
           ><el-form-item label="默认数据源"
             ><el-select v-model="data.dataSource"
-              ><el-option label="本地资料" value="local_file" /><el-option
+              ><el-option label="MySQL 日线" value="mysql" /><el-option
+                label="本地资料"
+                value="local_file" /><el-option
                 label="BaoStock"
                 value="baostock" /><el-option
                 label="Tushare"

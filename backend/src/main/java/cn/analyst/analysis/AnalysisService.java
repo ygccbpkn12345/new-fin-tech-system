@@ -2,6 +2,7 @@ package cn.analyst.analysis;
 
 import cn.analyst.common.*;
 import cn.analyst.data.*;
+import cn.analyst.market.MarketMapper;
 import cn.analyst.store.*;
 import cn.analyst.worker.*;
 import com.fasterxml.jackson.databind.*;
@@ -19,6 +20,7 @@ public class AnalysisService {
   private final ResourceStore store;
   private final WorkerClient worker;
   private final DataService data;
+  private final MarketMapper market;
   private final InputGuard guard;
   private final ReportMapper mapper;
   private final ExecutorService streams;
@@ -27,6 +29,7 @@ public class AnalysisService {
     ResourceStore s,
     WorkerClient w,
     DataService d,
+    MarketMapper market,
     InputGuard g,
     ReportMapper m,
     @org.springframework.beans.factory.annotation.Qualifier(
@@ -36,6 +39,7 @@ public class AnalysisService {
     store = s;
     worker = w;
     data = d;
+    this.market = market;
     guard = g;
     mapper = m;
     streams = e;
@@ -79,32 +83,37 @@ public class AnalysisService {
           "ANALYSIS_ALREADY_RUNNING",
           "同股票同日期已有分析，请查看历史记录"
         );
-        ObjectNode ds = data.status(code);
-        if (!ds.path("available").asBoolean()) throw new ApiException(
-          422,
-          "DATA_NOT_READY",
-          "资料不完整，请先准备数据"
-        );
-        boolean available = false;
-        for (JsonNode v : data.dates(code).path("dates")) if (
-          v.asText().equals(date)
-        ) available = true;
-        if (!available) throw new ApiException(
-          422,
-          "ANALYSIS_DATE_UNAVAILABLE",
-          "该日期不在可分析日期中"
-        );
         String source = body.has("dataSource")
           ? body.path("dataSource").asText()
           : worker.get("/api/config").path("dataSource").asText("local_file");
+        String stockName;
+        if ("mysql".equals(source)) {
+          stockName = market.analysisName(code, date);
+          if (stockName == null) throw new ApiException(
+            422,
+            "ANALYSIS_DATE_UNAVAILABLE",
+            "MySQL 中没有该交易日的行情"
+          );
+        } else {
+          ObjectNode ds = data.status(code);
+          if (!ds.path("available").asBoolean()) throw new ApiException(
+            422,
+            "DATA_NOT_READY",
+            "资料不完整，请先准备数据"
+          );
+          boolean available = false;
+          for (JsonNode v : data.dates(code).path("dates")) if (
+            v.asText().equals(date)
+          ) available = true;
+          if (!available) throw new ApiException(
+            422,
+            "ANALYSIS_DATE_UNAVAILABLE",
+            "该日期不在可分析日期中"
+          );
+          stockName = ds.path("stockName").asText();
+        }
         normalized.put("dataSource", source);
-        ObjectNode task = initial(
-          c.id(),
-          code,
-          ds.path("stockName").asText(),
-          date,
-          source
-        );
+        ObjectNode task = initial(c.id(), code, stockName, date, source);
         store.put("analysis", c.id(), task);
         try {
           JsonNode response = worker.call(

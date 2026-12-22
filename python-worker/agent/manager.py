@@ -1,3 +1,4 @@
+from services.local_evidence import checked_plan, plan_prompt
 import time
 import json
 
@@ -72,9 +73,12 @@ def create_adversarial_pareto_reasoning_manager(llm, memory):
 仓位: [XX%](本次操作计划投入**当前可用现金**的百分比。如观望则填0%，全仓买入则填100%)
 决策及思维链: <这里详细描述你的MCTS推演过程。首先简述三个分支的模拟情况，重点说明为何放弃了另外两个分支。最后阐述选中方案的思维链。>
 """
+        if "mysql_snapshot" in state:
+            curr_situation = curr_situation.replace("本期无资料，不参与判断。", "")
+            prompt = plan_prompt(state, "研究经理", curr_situation + "\n权重：" + router_report)
         response = llm.invoke(prompt)
         return {
-            "investment_plan": response.content,
+            "investment_plan": checked_plan(response.content, state),
         }
 
     return research_manager_node

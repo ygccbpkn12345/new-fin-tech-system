@@ -157,7 +157,11 @@ def _parse_action_fields(text: str) -> dict[str, str | float]:
     }
 
 
-def _load_technical_df(symbol: str, data_dir: Path) -> pd.DataFrame:
+def _load_technical_df(symbol: str, data_dir: Path, market=None) -> pd.DataFrame:
+    if market:
+        frame = pd.DataFrame(market["bars"])
+        frame["date"] = pd.to_datetime(frame["date"])
+        return frame
     path = data_dir / "technical_indicators" / f"{symbol}.csv"
     df = pd.read_csv(path)
     if "trade_date" in df.columns and "date" not in df.columns:
@@ -180,8 +184,8 @@ def _resolve_volume_column(df: pd.DataFrame) -> str | None:
     return None
 
 
-def _build_chart_data(symbol: str, analysis_date: str, data_dir: Path) -> list[dict]:
-    df = _load_technical_df(symbol, data_dir)
+def _build_chart_data(symbol: str, analysis_date: str, data_dir: Path, market=None) -> list[dict]:
+    df = _load_technical_df(symbol, data_dir, market)
     price_col = _resolve_price_column(df)
     volume_col = _resolve_volume_column(df)
 
@@ -226,9 +230,13 @@ def _build_stock_info(
     analysis_date: str,
     data_dir: Path,
     result_dir: Path,
+    market=None,
 ) -> dict:
-    technical_df = _load_technical_df(symbol, data_dir)
-    result_df = pd.read_csv(result_dir / f"{symbol}.csv", parse_dates=["date"])
+    technical_df = _load_technical_df(symbol, data_dir, market)
+    if market:
+        result_df = technical_df.assign(pct_change=technical_df["close"].pct_change().fillna(0) * 100)
+    else:
+        result_df = pd.read_csv(result_dir / f"{symbol}.csv", parse_dates=["date"])
     price_col = _resolve_price_column(technical_df)
     volume_col = _resolve_volume_column(technical_df)
 
@@ -259,12 +267,12 @@ def _build_stock_info(
 
     volume_text = "--"
     if volume_col and pd.notna(tech.get(volume_col)):
-        volume_value = float(tech[volume_col]) / 10000
+        volume_value = float(tech[volume_col]) / (1000000 if market else 10000)
         volume_text = f"{volume_value:.2f} 万手"
 
     return {
         "code": stock_code if "." in stock_code else symbol,
-        "name": STOCK_NAMES.get(symbol, symbol),
+        "name": market["name"] if market else STOCK_NAMES.get(symbol, symbol),
         "industry": STOCK_INDUSTRY.get(symbol, "综合"),
         "currentPrice": round(current_price, 2),
         "change": round(change, 2),
@@ -272,8 +280,8 @@ def _build_stock_info(
         "high": round(high, 2),
         "low": round(low, 2),
         "volume": volume_text,
-        "volatility": round(abs(change_percent) * 10, 1) if change_percent else 0.0,
-        "pe": 0.0,
+        "volatility": None if market else round(abs(change_percent) * 10, 1),
+        "pe": None if market else 0.0,
         "marketCap": "--",
         "analysisDate": analysis_date,
     }
@@ -303,7 +311,11 @@ def map_final_state_to_frontend(
                 "id": meta["id"],
                 "name": meta["name"],
                 "role": meta["role"],
-                "dataSource": meta["dataSource"],
+                "dataSource": (
+                    "MySQL 不复权日线"
+                    if final_state.get("mysql_snapshot") and meta["id"] in ("market", "momentum")
+                    else meta["dataSource"]
+                ),
                 "status": "completed" if report.strip() else "pending",
                 "signal": _parse_signal(report),
                 "confidence": _parse_confidence(report),
@@ -335,8 +347,8 @@ def map_final_state_to_frontend(
 
     scores = [a["confidence"] for a in analysts if a["confidence"] is not None]
     payload = {
-        "stock": _build_stock_info(symbol, stock_code, analysis_date, data_dir, result_dir),
-        "chartData": _build_chart_data(symbol, analysis_date, data_dir),
+        "stock": _build_stock_info(symbol, stock_code, analysis_date, data_dir, result_dir, final_state.get("mysql_snapshot")),
+        "chartData": _build_chart_data(symbol, analysis_date, data_dir, final_state.get("mysql_snapshot")),
         "analysts": analysts,
         "routerWeights": router_weights,
         "managerDecision": {
@@ -441,7 +453,7 @@ def run_full_analysis(
     # 根据 data_source 获取数据
     # ================================================================
     
-    if data_source != "local_file":
+    if data_source not in ("local_file", "mysql"):
         configured_paths = get_path_config(config)
         temp_dir = configured_paths["data_dir"] / "temp"
         temp_dir.mkdir(parents=True, exist_ok=True)
@@ -568,7 +580,14 @@ def run_full_analysis(
     # 后面的代码不变，继续执行分析
     # ================================================================
 
-    symbol = _ensure_preconditions(stock_code, analysis_date, config)
+    if data_source == "mysql":
+        from services.analysis_market import snapshot
+        symbol = stock_code
+        config["mysql_snapshot"] = snapshot(symbol, analysis_date)
+        config["data_source"] = "mysql"
+        config["data_cache"] = str(Path(config["data_cache"]) / "mysql" / analysis_date / (task_id or "single"))
+    else:
+        symbol = _ensure_preconditions(stock_code, analysis_date, config)
 
     if not config.get("api_key"):
         raise AnalysisPreconditionError(

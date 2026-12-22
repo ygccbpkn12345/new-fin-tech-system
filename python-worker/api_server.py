@@ -424,7 +424,12 @@ def create_analysis_task(
     data_config: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """校验并登记分析任务；HTTP 路由与聊天工具共用这一入口。"""
-    validate_symbol_for_analysis(stock_code, analysis_date)
+    resolved_source = data_source or get_config().get("data_source", "local_file")
+    if resolved_source == "mysql":
+        from services.analysis_market import snapshot
+        snapshot(stock_code, analysis_date)
+    else:
+        validate_symbol_for_analysis(stock_code, analysis_date)
 
     existing = _find_running_task(stock_code, analysis_date)
     if existing is not None:
@@ -436,7 +441,6 @@ def create_analysis_task(
 
     task_id = str(uuid.uuid4())
     now = _utc_now_iso()
-    resolved_source = data_source or get_config().get("data_source", "local_file")
     config_snapshot = get_config(
         {
             **build_data_overrides(data_config),

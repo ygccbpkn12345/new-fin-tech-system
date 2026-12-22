@@ -83,6 +83,11 @@ public interface MarketMapper {
   int barCount(@Param("code") String code);
 
   @Select(
+    "SELECT s.stock_name FROM market_stock s JOIN market_daily d ON s.code=d.code WHERE s.code=#{code} AND d.trade_day=#{day}"
+  )
+  String analysisName(@Param("code") String code, @Param("day") String day);
+
+  @Select(
     """
     SELECT state,started_at,finished_at,total_count,processed_count,failed_count,written_rows,latest_day
     FROM market_sync ORDER BY started_at DESC LIMIT 1

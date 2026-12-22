@@ -65,7 +65,7 @@ public final class Input {
   public static String source(String s, boolean local) {
     if (
       !(local
-          ? Set.of("local_file", "baostock", "tushare")
+          ? Set.of("mysql", "local_file", "baostock", "tushare")
           : Set.of("baostock", "tushare")).contains(s)
     ) throw ApiException.invalid("不支持的数据源");
     return s;

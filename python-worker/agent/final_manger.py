@@ -1,3 +1,4 @@
+from services.local_evidence import checked_plan, plan_prompt
 
 def create_final_manager(llm, memory):
 
@@ -58,9 +59,11 @@ def create_final_manager(llm, memory):
         决策思维链: <在此处客观陈述你的推理过程：1. 分析经理与风控的证据权重；2. 结合历史教训进行校准；3. 说明最终操作与仓位的匹配逻辑。>
         """
 
+        if "mysql_snapshot" in state:
+            prompt = plan_prompt(state, "最终决策者", curr_situation)
         response = llm.invoke(prompt)
         return {
-            "final_decision": response.content,
+            "final_decision": checked_plan(response.content, state),
         }
 
     return final_manager_node

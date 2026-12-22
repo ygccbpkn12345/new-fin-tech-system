@@ -71,7 +71,7 @@ Java 的 JSON 资源表以 `(id, kind)` 标识记录，主任务、报告、反�
 
 ## 数据库
 
-默认使用 **MySQL 8.0**，数据库名 `new_fin_tech_system`；启动时 Flyway 自动建表，业务读写由 MyBatis 执行。业务记录、分析报告、聊天和抓取历史保存在 MySQL，行情中心的股票信息和历史日线也保存在 MySQL。分析师使用的 CSV 仍保存在 Python 数据目录。
+默认使用 **MySQL 8.0**，数据库名 `new_fin_tech_system`；启动时 Flyway 自动建表，业务读写由 MyBatis 执行。业务记录、分析报告、聊天和抓取历史保存在 MySQL，行情中心的股票信息和历史日线也保存在 MySQL。分析工作台可直接读取 MySQL 日线。可选的本地 CSV 以及新闻、财报、行业资料仍保存在 Python 数据目录。
 
 本机若已配置独立实例，`scripts/start.ps1 -Service backend` 会检查 `.runtime/mysql-app.ini` 和私有连接配置，必要时在 127.0.0.1:19307 启动本机 MySQL。该实例的数据保存在 `.runtime/mysql-app/`，请保留此目录及私有配置。未配置独立实例时使用下方常规 3306 配置。
 
@@ -233,3 +233,30 @@ node ../../scripts/qwen_server.mjs
 
 - `GET /api/v1/market/stocks?keyword=zxtx&page=1&size=10` 支持代码、中文名称、拼音全拼和首字母。
 - `GET /api/v1/market/stocks/000063/bars?page=1&size=250` 分页读取个股日线。
+
+## 分析工作台使用本机 Qwen 和 MySQL
+
+使用上文的本机 GGUF、Node.js 22 和 Python 真实模型依赖。先启动独立 MySQL 和 Java 后端。Worker 读取项目根目录下的 `.runtime/database.properties`，仅支持 `jdbc:mysql://127.0.0.1:19307/new_fin_tech_system`。本地配置和模型不提交到 Git。
+
+在第一个 PowerShell 终端启动模型，等待 READY。使用 CPU 时省略 QWEN_GPU 和 Vulkan 包安装命令。
+
+```powershell
+Set-Location .runtime/llmtest
+npm install --no-save @node-llama-cpp/win-x64-vulkan@3.14.5
+$env:QWEN_GPU='vulkan'
+$env:QWEN_PORT='18910'
+node ../../scripts/qwen_server.mjs
+```
+
+在第二个终端从仓库根目录启动 Worker，确保 8010 未被其他 Worker 占用。模型和 Worker 的 QWEN_PORT 必须相同，省略时均为 18909。
+
+```powershell
+$env:QWEN_PORT='18910'
+.\scripts\start.ps1 worker -Qwen
+```
+
+打开 /analysis，选择 MySQL 日线，搜索股票并选择交易日。也可向 POST /api/v1/analyses 传入 `dataSource=mysql`。本地模型配置文件为 `.runtime/qwen-settings.json`，已保存的系统设置会覆盖默认值。未开启 -Qwen 时保留原有启动方式。
+
+- 校验股票代码和当日行情后，按任务取截至当日的最多 39 根日线。图表展示最近 30 根，市场和动量分析使用最近 5 根。缺少行情时拒绝任务，不回退到样例 CSV。
+- 新闻、行业及基本面使用截止日已可见的本地资料，缺资料时权重归零。价格、成交量、动量和可核对的财务数字由程序计算或提取。本地 Qwen 在量价与动量两类依据中选择主要依据，程序引用对应数值。风控和角色复盘由模型在量价波动、数据覆盖、仓位风险中选择核查项，说明文字由系统按实际数据生成。无法校验的计划按观望处理并注明原因。模型输出的建议和置信度只用于研究演示。
+- 主报告完成后才查询下一有行情日的收盘价，按未复权收盘价变化复盘。没有下一条日线时不生成复盘。复盘记忆按日期及任务隔离，避免重复历史分析读取未来结果。

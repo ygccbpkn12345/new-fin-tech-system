@@ -1662,7 +1662,7 @@ es.addEventListener('interrupted', () => { es.close(); loadTask() })
 | --- | --- | --- | --- |
 | stockCode | string | 是 | 六位A股代码，保留前导零；格式 ^\d{6}$ |
 | analysisDate | string (date) | 是 | 上海业务日期 |
-| dataSource | string | 否 | 枚举：local_file, baostock, tushare |
+| dataSource | string | 否 | 枚举：mysql, local_file, baostock, tushare |
 
 ### ModuleSnapshot
 
@@ -1681,7 +1681,7 @@ es.addEventListener('interrupted', () => { es.close(); loadTask() })
 | stockCode | string | 是 | 六位A股代码，保留前导零；格式 ^\d{6}$ |
 | stockName | string | 是 |  |
 | analysisDate | string (date) | 是 | 上海业务日期 |
-| dataSource | string | 是 | 枚举：local_file, baostock, tushare |
+| dataSource | string | 是 | 枚举：mysql, local_file, baostock, tushare |
 | analysisMode | string | 是 | 执行前unknown；mock为演示；model为实际调用模型；枚举：unknown, mock, model |
 | status | string | 是 | 枚举：SUBMITTING, RUNNING, COMPLETED, FAILED, UNKNOWN, INTERRUPTED |
 | progress | integer / null | 是 | 无可靠进度为null |
@@ -2038,7 +2038,7 @@ python必须绑定localTool且http为空；http类型相反。名称不可修改
 
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| dataSource | string | 是 | 枚举：local_file, baostock, tushare |
+| dataSource | string | 是 | 枚举：mysql, local_file, baostock, tushare |
 | crawlUrl | string (uri) | 是 |  |
 | dataDir | string | 是 |  |
 | dataCache | string | 是 |  |
@@ -2069,7 +2069,7 @@ python必须绑定localTool且http为空；http类型相反。名称不可修改
 
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| dataSource | string | 否 | 枚举：local_file, baostock, tushare |
+| dataSource | string | 否 | 枚举：mysql, local_file, baostock, tushare |
 | crawlUrl | string (uri) | 否 |  |
 | dataDir | string | 否 | 最短 1 |
 | dataCache | string | 否 | 最短 1 |

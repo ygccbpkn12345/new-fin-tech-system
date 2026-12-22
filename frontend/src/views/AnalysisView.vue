@@ -7,7 +7,7 @@ import type { Stock, Task, Report, Reflection } from "../types";
 import PriceChart from "../components/PriceChart.vue";
 const route = useRoute(),
   router = useRouter();
-const stocks = ref<Stock[]>([]),
+const stocks = ref<Pick<Stock, "stockCode" | "stockName" | "available">[]>([]),
   dates = ref<string[]>([]),
   task = ref<Task>(),
   report = ref<Report>(),
@@ -17,7 +17,7 @@ const stocks = ref<Stock[]>([]),
 const form = reactive({
   stockCode: "",
   analysisDate: "",
-  dataSource: "local_file",
+  dataSource: "mysql",
 });
 const names: Record<string, string> = {
   market_analyst: "市场分析",
@@ -54,12 +54,53 @@ watch(
     requestKey = key();
   },
 );
-async function stockChanged() {
+let searchId = 0,
+  dateId = 0;
+async function searchStocks(keyword = "") {
+  const id = ++searchId;
   try {
-    dates.value = (await api.dates(form.stockCode)).dates;
+    const items =
+      form.dataSource === "mysql"
+        ? (await api.marketStocks(keyword, 1)).items.map((s) => ({
+            ...s,
+            available: s.recentQuotes.length > 0,
+          }))
+        : (await api.stocks({ size: 100 })).items;
+    if (id === searchId) stocks.value = items;
+  } catch (e) {
+    if (id === searchId) error.value = errorText(e);
+  }
+}
+async function changeSource() {
+  ++dateId;
+  dates.value = [];
+  stocks.value = [];
+  form.stockCode = "";
+  form.analysisDate = "";
+  await searchStocks();
+  form.stockCode =
+    stocks.value.find((s) => s.available)?.stockCode ||
+    stocks.value[0]?.stockCode ||
+    "";
+  if (form.stockCode) await stockChanged();
+}
+async function stockChanged() {
+  const id = ++dateId;
+  form.analysisDate = "";
+  dates.value = [];
+  try {
+    const choices =
+      form.dataSource === "mysql"
+        ? (await api.marketBars(form.stockCode)).items
+            .map((b) => String(b.date))
+            .sort()
+        : (await api.dates(form.stockCode)).dates;
+    if (id !== dateId) return;
+    dates.value = choices;
     form.analysisDate = dates.value.at(-1) || "";
     error.value = "";
   } catch (e) {
+    if (id !== dateId) return;
     dates.value = [];
     form.analysisDate = "";
     error.value = errorText(e);
@@ -107,7 +148,15 @@ async function load(id: string) {
   report.value = undefined;
   reflection.value = undefined;
   try {
-    task.value = await api.task(id);
+    const saved = await api.task(id);
+    task.value = saved;
+    form.dataSource = saved.dataSource;
+    form.stockCode = saved.stockCode;
+    await searchStocks(saved.stockCode);
+    await stockChanged();
+    form.analysisDate = dates.value.includes(saved.analysisDate)
+      ? saved.analysisDate
+      : "";
     await refresh();
     if (!terminal.has(task.value.status)) subscribe(id);
   } catch (e) {
@@ -137,15 +186,13 @@ async function start(fresh = false) {
 }
 onMounted(async () => {
   if (typeof route.query.id === "string") await load(route.query.id);
-  try {
-    stocks.value = (await api.stocks({ size: 100 })).items;
-    form.stockCode =
-      stocks.value.find((s) => s.available)?.stockCode ||
-      stocks.value[0]?.stockCode ||
-      "";
-    if (form.stockCode) await stockChanged();
-  } catch (e) {
-    error.value = errorText(e);
+  else {
+    try {
+      form.dataSource = (await api.settings()).dataConfig.dataSource;
+    } catch (e) {
+      error.value = errorText(e);
+    }
+    await changeSource();
   }
 });
 watch(
@@ -168,7 +215,9 @@ function percent(v: number | null | undefined) {
       <div>
         <div class="eyebrow">RESEARCH / 01</div>
         <h1>分析工作台</h1>
-        <p>从股票与日期开始，跟踪分析过程，查看各角色的依据。</p>
+        <p>
+          MySQL 提供不复权日线。新闻、财报和行业资料来自本地文件，缺失时会标注。
+        </p>
       </div>
       <RouterLink to="/history" class="text-link">查看分析历史 ↗</RouterLink>
     </div>
@@ -178,7 +227,9 @@ function percent(v: number | null | undefined) {
           ><el-select
             v-model="form.stockCode"
             filterable
-            placeholder="选择已准备的股票"
+            :remote="form.dataSource === 'mysql'"
+            :remote-method="searchStocks"
+            placeholder="代码、名称、拼音"
             @change="stockChanged"
             style="width: 220px"
             ><el-option
@@ -198,8 +249,13 @@ function percent(v: number | null | undefined) {
               :value="d"
               :label="d" /></el-select></el-form-item
         ><el-form-item label="数据源"
-          ><el-select v-model="form.dataSource" style="width: 140px"
-            ><el-option label="本地资料" value="local_file" /><el-option
+          ><el-select
+            v-model="form.dataSource"
+            @change="changeSource"
+            style="width: 155px"
+            ><el-option label="MySQL 日线" value="mysql" /><el-option
+              label="本地资料"
+              value="local_file" /><el-option
               label="BaoStock"
               value="baostock" /><el-option
               label="Tushare"
@@ -264,7 +320,12 @@ function percent(v: number | null | undefined) {
                     : "模式待确认"
               }}</el-tag
             ><el-tag>{{ task.status }}</el-tag
-            ><span class="muted small">{{ task.analysisDate }}</span>
+            ><span class="muted small"
+              >{{ task.analysisDate
+              }}{{
+                task.dataSource === "mysql" ? " · MySQL 不复权日线" : ""
+              }}</span
+            >
           </div>
         </div>
         <el-progress

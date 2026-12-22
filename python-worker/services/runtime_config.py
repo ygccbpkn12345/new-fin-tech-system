@@ -62,7 +62,7 @@ CAMEL_TO_SNAKE = {
 }
 
 SECRET_FIELDS = ("api_key", "tushare_token")
-SUPPORTED_DATA_SOURCES = {"local_file", "baostock", "tushare"}
+SUPPORTED_DATA_SOURCES = {"local_file", "mysql", "baostock", "tushare"}
 
 
 def mask_api_key(secret: str | None) -> str | None:
@@ -179,7 +179,7 @@ def _validate(values: dict[str, Any]) -> None:
                 raise RuntimeConfigValidationError(f"{key} 必须为正数")
             values[key] = number
     if "data_source" in values and values["data_source"] not in SUPPORTED_DATA_SOURCES:
-        raise RuntimeConfigValidationError("dataSource 仅支持 local_file、baostock 或 tushare")
+        raise RuntimeConfigValidationError("dataSource 仅支持 mysql、local_file、baostock 或 tushare")
 
 
 def get_runtime_config_internal() -> dict[str, Any]:

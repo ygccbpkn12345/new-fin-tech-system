@@ -26,6 +26,9 @@ class MarketTest {
   @Autowired
   JdbcTemplate db;
 
+  @Autowired
+  cn.analyst.market.MarketMapper market;
+
   @Test
   void readsSyncedQuotesAndAllSearchFormsWithoutWorker() throws Exception {
     db.update(
@@ -36,6 +39,13 @@ class MarketTest {
     );
     db.update(
       "INSERT INTO market_sync VALUES ('test','2026-01-09','2026-01-09','COMPLETED',1,1,0,2,'2026-01-09')"
+    );
+    org.junit.jupiter.api.Assertions.assertEquals(
+      "中兴通讯",
+      market.analysisName("000063", "2026-01-09")
+    );
+    org.junit.jupiter.api.Assertions.assertNull(
+      market.analysisName("000063", "2026-01-10")
     );
     for (String q : new String[] {
       "",

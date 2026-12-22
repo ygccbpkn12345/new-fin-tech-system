@@ -54,6 +54,8 @@ class TextGradTraderRunner():
 
     def run_main(self, date, cash, day_count):
         init_agent_state = init_state(self.symbol, date, cash, day_count, self.model)
+        if "mysql_snapshot" in self.config:
+            init_agent_state["mysql_snapshot"] = self.config["mysql_snapshot"]
         analyst_nodes, owners, serial_nodes = self.graph_setup.build_node_registry()
         main_nodes, postprocessing_nodes = split_serial_nodes(serial_nodes)
         dispatcher = ModuleIODispatcher(

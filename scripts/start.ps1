@@ -1,6 +1,7 @@
 param(
  [Parameter(Mandatory=$true)][ValidateSet('backend','frontend','worker')][string]$Service,
- [string]$Python=''
+ [string]$Python='',
+ [switch]$Qwen
 )
 $ErrorActionPreference='Stop'
 $projectRoot=Split-Path -Parent $PSScriptRoot
@@ -11,6 +12,23 @@ if($Service -eq 'worker') {
   if(Test-Path -LiteralPath $localPython){$Python=$localPython}
   elseif($env:ANALYST_PYTHON){$Python=$env:ANALYST_PYTHON}
   else {throw 'Run scripts/setup.ps1 with Python 3.12 first or set ANALYST_PYTHON.'}
+ }
+ if($Qwen) {
+  $env:ANALYST_MYSQL_PROPERTIES=Join-Path $projectRoot '.runtime/database.properties'
+  if(!(Test-Path $env:ANALYST_MYSQL_PROPERTIES)){throw 'Missing MySQL configuration'}
+  $env:RUNTIME_CONFIG_PATH=Join-Path $projectRoot '.runtime/qwen-settings.json'
+  $env:BACKEND_USE_REAL_MODEL='true'
+  $env:ANALYST_LOCAL_EVIDENCE='true'
+  $env:DEEPSEEK_API_KEY='local'
+  $modelPort=if($env:QWEN_PORT){[int]$env:QWEN_PORT}else{18909}
+  $env:DEEPSEEK_BASE_URL="http://127.0.0.1:$modelPort/v1"
+  $env:QUICK_THINK_LLM='Qwen2.5-0.5B-Instruct'
+  $env:DEEP_THINK_LLM=$env:QUICK_THINK_LLM
+  $env:LLM_TIMEOUT='900'
+  $env:LLM_MAX_RETRIES='0'
+  $env:NO_PROXY='127.0.0.1,localhost'
+  $env:ANONYMIZED_TELEMETRY='False'
+  $env:DATA_SOURCE='mysql'
  }
  & $Python (Join-Path $PSScriptRoot 'worker.py')
 } elseif($Service -eq 'frontend') {

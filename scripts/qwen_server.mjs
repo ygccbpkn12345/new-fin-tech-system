@@ -1,5 +1,5 @@
 import path from "node:path";
-// Test-only loopback adapter. Load the model and package from the local fixture directory.
+// Local loopback adapter. Load the model and package from the local fixture directory.
 
 import { pathToFileURL } from "node:url";
 
@@ -8,7 +8,9 @@ const { getLlama, LlamaChatSession } = await import(
 );
 import { createServer } from "node:http";
 
-const llama = await getLlama({ gpu: false, build: "never" });
+const gpu = process.env.QWEN_GPU === "vulkan" ? "vulkan" : false;
+const port = Number(process.env.QWEN_PORT || 18909);
+const llama = await getLlama({ gpu, build: "never" });
 const model = await llama.loadModel({ modelPath: path.resolve("model.gguf") });
 const context = await model.createContext({ contextSize: 4096, threads: 3 });
 let queue = Promise.resolve(),
@@ -52,6 +54,13 @@ async function handle(req, res) {
     ) {
       kind = "weights";
       rule = weights;
+    } else if (input.includes("只选择一个核查项：[量价波动/数据覆盖/仓位风险]")) {
+      kind = "review";
+      rule = '("量价波动" | "数据覆盖" | "仓位风险")';
+    } else if (input.includes("依据编号: [量价/动量]")) {
+      kind = "cited-plan";
+      rule =
+        '("操作: 观望，仓位: 0%" | "操作: 买入，仓位: " ([1-9] [0-9]? | "100") "%") "，依据编号：" ("量价" | "动量") "。"';
     } else if (
       input.includes("操作: [买入/观望]") &&
       !input.includes("复盘审计官")
@@ -102,4 +111,4 @@ async function handle(req, res) {
 }
 createServer((req, res) => {
   queue = queue.then(() => handle(req, res));
-}).listen(18909, "127.0.0.1", () => console.log("READY"));
+}).listen(port, "127.0.0.1", () => console.log("READY", port, llama.gpu));
