@@ -40,6 +40,10 @@ function query(params: Record<string, unknown>) {
   return "?" + q.toString();
 }
 export const api = {
+  company: (code: string) =>
+    call<import("./types").CompanyDetail>(
+      "/companies/" + encodeURIComponent(code),
+    ),
   marketStocks: (keyword: string, page: number) =>
     call<Page<MarketStock> & { sync: MarketSync | null }>(
       "/market/stocks" + query({ keyword, page, size: 10 }),

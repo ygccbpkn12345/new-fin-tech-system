@@ -238,3 +238,31 @@ export interface MarketSync {
   writtenRows: number;
   latestDay: string | null;
 }
+
+export interface CompanyDetail {
+  profile: {
+    code: string;
+    ticker: string;
+    exchange: string;
+    name: string;
+    business: string;
+    sector: string;
+    industry: string;
+    segment: string;
+    csrc: string | null;
+    listed: string | null;
+    founded: string | null;
+    province: string | null;
+    details: Record<string, string | null>;
+    updatedAt: string;
+  };
+  peers: { code: string; name: string }[];
+  sync: {
+    state: string;
+    finishedAt: string | null;
+    changed: number;
+    failed: number;
+    total: number;
+    processed: number;
+  } | null;
+}

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from "vue";
+import { useRoute } from "vue-router";
 import { api, errorText } from "../api";
 import type { MarketStock, MarketSync } from "../types";
 import { bars, change, format } from "../lib/market.mjs";
@@ -12,7 +13,7 @@ type Quote = MarketStock & {
 const entries = ref<Quote[]>([]),
   points = ref<ReturnType<typeof bars>>([]);
 const selected = ref<Quote>(),
-  search = ref(""),
+  search = ref(String(useRoute().query.code || "")),
   page = ref(1),
   total = ref(0);
 const loading = ref(false),
@@ -223,7 +224,7 @@ onUnmounted(() => {
           :total="total"
           :page-size="10"
           :pager-count="5"
-          small
+          size="small"
           layout="prev, pager, next"
           class="section-gap"
           @current-change="load"
@@ -251,6 +252,11 @@ onUnmounted(() => {
                 {{ selected.stockName }} · {{ selected.exchange }}
                 {{ selected.stockCode }}
                 <el-tag type="info" size="small">历史日线</el-tag>
+                <RouterLink
+                  :to="'/company/' + selected.stockCode"
+                  style="font-size: 14px"
+                  >公司研究 ↗</RouterLink
+                >
               </h2>
             </div>
             <span class="small muted">行情日期 {{ latest?.date || "—" }}</span>

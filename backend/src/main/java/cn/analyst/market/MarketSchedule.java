@@ -23,7 +23,8 @@ public class MarketSchedule {
   private final DataSourceProperties db;
   private final Path worker;
   private final String interpreter;
-  private Process active;
+  private final java.util.Map<String, Process> active =
+    new java.util.HashMap<>();
 
   public MarketSchedule(
     DataSourceProperties db,
@@ -50,8 +51,22 @@ public class MarketSchedule {
     cron = "${market.sync.cron:0 10 17,20,22 * * MON-FRI}",
     zone = "Asia/Shanghai"
   )
-  public synchronized void start() {
-    if (active != null && active.isAlive()) return;
+  public void start() {
+    launch("services.market_sync");
+  }
+
+  @Scheduled(initialDelay = 90000, fixedDelay = 86400000)
+  @Scheduled(
+    cron = "${company.sync.cron:0 40 17,20,22 * * *}",
+    zone = "Asia/Shanghai"
+  )
+  public void companies() {
+    launch("services.company_sync");
+  }
+
+  private synchronized void launch(String module) {
+    var current = active.get(module);
+    if (current != null && current.isAlive()) return;
     URI url = URI.create(db.getUrl().substring("jdbc:".length()));
     if (
       !"/new_fin_tech_system".equals(url.getPath()) ||
@@ -61,21 +76,18 @@ public class MarketSchedule {
       return;
     }
     try {
-      var process = new ProcessBuilder(
-        interpreter,
-        "-m",
-        "services.market_sync"
-      )
+      var process = new ProcessBuilder(interpreter, "-m", module)
         .directory(worker.toFile())
         .redirectOutput(ProcessBuilder.Redirect.INHERIT)
         .redirectError(ProcessBuilder.Redirect.INHERIT)
         .start();
-      active = process;
+      active.put(module, process);
       process
         .onExit()
         .thenAccept(p -> {
           if (p.exitValue() != 0) LOG.warn(
-            "Market sync exited with status {}",
+            "{} exited with status {}",
+            module,
             p.exitValue()
           );
         });

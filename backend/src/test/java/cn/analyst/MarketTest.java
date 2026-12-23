@@ -47,6 +47,22 @@ class MarketTest {
     org.junit.jupiter.api.Assertions.assertNull(
       market.analysisName("000063", "2026-01-10")
     );
+    db.update(
+      "INSERT INTO company_profile(code,company_name,main_business,sector,industry,segment,details,content_hash,updated_at) VALUES ('000063','中兴通讯股份有限公司','通信设备','通信','设备','网络',?,'hash','2026-01-09')",
+      "{\"board\":\"主板\"}"
+    );
+    mvc
+      .perform(get("/api/v1/companies/000063"))
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.data.profile.business").value("通信设备"))
+      .andExpect(jsonPath("$.data.profile.details.board").value("主板"))
+      .andExpect(jsonPath("$.data.peers").isEmpty());
+    mvc
+      .perform(get("/api/v1/companies/000064"))
+      .andExpect(status().isNotFound());
+    mvc
+      .perform(get("/api/v1/companies/abc"))
+      .andExpect(status().isUnprocessableEntity());
     for (String q : new String[] {
       "",
       "000063",
