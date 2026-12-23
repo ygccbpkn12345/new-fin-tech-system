@@ -184,7 +184,13 @@ const peerColumns = computed(() => [
           <h2>
             {{ current.name }} <small>{{ code }}</small>
           </h2>
-          <RouterLink :to="'/company/' + code"
+          <RouterLink
+            :to="{
+              path: '/announcements',
+              query: { q: code, category: '定期报告' },
+            }"
+            >财报原文 ↗</RouterLink
+          >　<RouterLink :to="'/company/' + code"
             >{{ data.segment }} · 公司档案 ↗</RouterLink
           >
         </div>

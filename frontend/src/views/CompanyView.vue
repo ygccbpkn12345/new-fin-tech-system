@@ -163,6 +163,11 @@ function time(value?: string | null) {
         <RouterLink class="finance-link" :to="'/finance/' + profile.code"
           >财务报表与同行对比 →</RouterLink
         >
+        <RouterLink
+          class="finance-link"
+          :to="{ path: '/announcements', query: { q: profile.code } }"
+          >公司公告与重大事项 →</RouterLink
+        >
         <div class="lead">
           <strong>主营业务</strong>
           <p>{{ profile.business }}</p>

@@ -76,6 +76,18 @@ public class MarketSchedule {
     launch("services.finance_sync");
   }
 
+  @Scheduled(
+    initialDelayString = "${announcement.sync.delay-ms:180000}",
+    fixedDelay = 86400000
+  )
+  @Scheduled(
+    cron = "${announcement.sync.cron:0 35 8,12,18,22 * * *}",
+    zone = "Asia/Shanghai"
+  )
+  public void announcements() {
+    launch("services.announcement_sync");
+  }
+
   private synchronized void launch(String module) {
     var current = active.get(module);
     if (current != null && current.isAlive()) return;

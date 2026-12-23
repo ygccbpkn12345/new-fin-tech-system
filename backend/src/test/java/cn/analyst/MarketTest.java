@@ -112,4 +112,40 @@ class MarketTest {
       .perform(get("/api/v1/market/stocks?keyword=_"))
       .andExpect(status().isUnprocessableEntity());
   }
+
+  @Test
+  void announcementSearchAndOriginal() throws Exception {
+    db.update(
+      "INSERT INTO market_stock(code,exchange_code,stock_name,pinyin,initials,active) VALUES ('600519','SH','贵州茅台','GUIZHOUMAOTAI','GZMT',TRUE)"
+    );
+    db.update(
+      "INSERT INTO announcement VALUES ('600519','123456','重大合同公告','2026-01-01','经营事项',TRUE,'test','finalpage/2026-01-01/123456.PDF')"
+    );
+    byte[] pdf = "%PDF-1.4 test %%EOF".getBytes();
+    db.update(
+      "INSERT INTO announcement_pdf VALUES ('finalpage/2026-01-01/123456.PDF',?)",
+      pdf
+    );
+    String path = "/api/v1/announcements";
+    mvc
+      .perform(
+        get(path)
+          .param("q", "gzmt")
+          .param("major", "true")
+          .param("category", "经营事项")
+      )
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.data.items[0].id").value("123456"));
+    mvc
+      .perform(get(path).param("start", "2026-01-02"))
+      .andExpect(jsonPath("$.data.total").value(0));
+    mvc
+      .perform(get(path).param("page", "0"))
+      .andExpect(status().isUnprocessableEntity());
+    mvc
+      .perform(get(path + "/123456/pdf"))
+      .andExpect(content().contentType("application/pdf"))
+      .andExpect(content().bytes(pdf));
+    mvc.perform(get(path + "/123457/pdf")).andExpect(status().isNotFound());
+  }
 }

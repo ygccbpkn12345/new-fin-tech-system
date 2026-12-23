@@ -34,6 +34,7 @@ public class ApiAdvice implements ResponseBodyAdvice<Object> {
   ) {
     if (
       body == null ||
+      body instanceof byte[] ||
       (body instanceof Map<?, ?> m && m.containsKey("requestId"))
     ) return body;
     if (

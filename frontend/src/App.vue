@@ -6,6 +6,7 @@ const links = [
   ["/market", "行情", "行情中心"],
   ["/company", "研究", "公司研究"],
   ["/finance", "财报", "财务中心"],
+  ["/announcements", "公告", "公告中心"],
   ["/analysis", "01", "分析工作台"],
   ["/history", "02", "分析历史"],
   ["/chat", "03", "智能对话"],

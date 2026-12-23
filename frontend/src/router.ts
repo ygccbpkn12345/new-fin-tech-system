@@ -4,6 +4,11 @@ export default createRouter({
   history: createWebHistory(),
   routes: [
     {
+      path: "/announcements",
+      meta: { title: "公告中心" },
+      component: () => import("./views/AnnouncementsView.vue"),
+    },
+    {
       path: "/finance/:code?",
       component: () => import("./views/FinanceView.vue"),
       meta: { title: "财务中心" },
