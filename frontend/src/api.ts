@@ -40,6 +40,17 @@ function query(params: Record<string, unknown>) {
   return "?" + q.toString();
 }
 export const api = {
+  finance: (code: string) =>
+    call<import("./types").FinanceHistory>(
+      "/financials/" + encodeURIComponent(code),
+    ),
+  reportPeriod: (code: string, period: string) =>
+    call<import("./types").FinanceDetail>(
+      "/financials/" +
+        encodeURIComponent(code) +
+        "/" +
+        encodeURIComponent(period),
+    ),
   company: (code: string) =>
     call<import("./types").CompanyDetail>(
       "/companies/" + encodeURIComponent(code),

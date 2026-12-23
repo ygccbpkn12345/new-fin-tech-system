@@ -5,6 +5,7 @@ const workspace = useWorkspace();
 const links = [
   ["/market", "行情", "行情中心"],
   ["/company", "研究", "公司研究"],
+  ["/finance", "财报", "财务中心"],
   ["/analysis", "01", "分析工作台"],
   ["/history", "02", "分析历史"],
   ["/chat", "03", "智能对话"],
@@ -34,7 +35,8 @@ onUnmounted(() => clearInterval(timer));
           :to="path"
           :class="{
             'router-link-active':
-              path === '/company' && $route.path.startsWith('/company/'),
+              (path === '/company' || path === '/finance') &&
+              $route.path.startsWith(path + '/'),
           }"
           ><span>{{ n }}</span
           >{{ label }}</RouterLink

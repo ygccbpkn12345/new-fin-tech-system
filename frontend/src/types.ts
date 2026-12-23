@@ -266,3 +266,27 @@ export interface CompanyDetail {
     processed: number;
   } | null;
 }
+
+export type FinanceSummary = {
+  code: string;
+  name: string;
+  period: string;
+  orgType: string;
+  currency: string;
+  notice: string | null;
+  revised: string | null;
+  metrics: Record<string, number | null>;
+};
+export type FinanceHistory = {
+  segment: string;
+  history: FinanceSummary[];
+  sync: CompanyDetail["sync"];
+};
+export type Statement = Record<string, number | string>;
+export type FinanceDetail = {
+  balance: Statement;
+  income: Statement;
+  cash: Statement;
+  peers: FinanceSummary[];
+  synced: string;
+};

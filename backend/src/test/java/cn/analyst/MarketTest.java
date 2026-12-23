@@ -63,6 +63,26 @@ class MarketTest {
     mvc
       .perform(get("/api/v1/companies/abc"))
       .andExpect(status().isUnprocessableEntity());
+    db.update(
+      "INSERT INTO financial_report VALUES ('000063','2025-12-31','通用','CNY','2026-03-01','2026-03-02',?,'{}','{}',?,'hash','2026-03-03')",
+      "{\"TOTAL_ASSETS\":120}",
+      "{\"assets\":120}"
+    );
+    mvc
+      .perform(get("/api/v1/financials/000063"))
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.data.history[0].metrics.assets").value(120));
+    mvc
+      .perform(get("/api/v1/financials/000063/2025-12-31"))
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.data.balance.TOTAL_ASSETS").value(120))
+      .andExpect(jsonPath("$.data.peers").isEmpty());
+    mvc
+      .perform(get("/api/v1/financials/000063/2025-02-30"))
+      .andExpect(status().isUnprocessableEntity());
+    mvc
+      .perform(get("/api/v1/financials/000063/2025-03-31"))
+      .andExpect(status().isNotFound());
     for (String q : new String[] {
       "",
       "000063",

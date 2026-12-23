@@ -160,6 +160,9 @@ function time(value?: string | null) {
             >
           </div>
         </div>
+        <RouterLink class="finance-link" :to="'/finance/' + profile.code"
+          >财务报表与同行对比 →</RouterLink
+        >
         <div class="lead">
           <strong>主营业务</strong>
           <p>{{ profile.business }}</p>
@@ -261,6 +264,12 @@ function time(value?: string | null) {
   </section>
 </template>
 <style scoped>
+.finance-link {
+  display: inline-block;
+  color: #f0d49c;
+  margin-top: 14px;
+  font-size: 14px;
+}
 .research {
   max-width: 1400px;
   margin: auto;
