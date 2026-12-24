@@ -16,6 +16,9 @@ if len(sys.argv) > 1 and sys.argv[1] == "test":
     sys.argv = ["pytest", "tests", "-q", "--basetemp=" + str(temp)]
     runpy.run_module("pytest", run_name="__main__")
 else:
+    properties = root / ".runtime" / "database.properties"
+    if properties.is_file():
+        os.environ.setdefault("ANALYST_MYSQL_PROPERTIES", str(properties))
     sys.argv = [
         "uvicorn",
         "worker_server:app",

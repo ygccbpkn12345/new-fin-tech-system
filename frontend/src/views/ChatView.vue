@@ -172,8 +172,10 @@ onMounted(() => list().catch((e) => (error.value = errorText(e))));
           <div v-if="!messages.length" class="chat-welcome">
             <div class="empty-symbol">A</div>
             <h2>从一个问题开始</h2>
-            <p>例如：帮我分析中兴通讯。</p>
-            <small>如果缺少日期或数据，助手会继续询问。</small>
+            <p>试试“平安银行最新行情”，接着问“它的 2025 年报呢？”</p>
+            <small
+              >可查日线收盘价、财报、主营业务和公告。行情按交易日更新。</small
+            >
           </div>
           <article
             v-for="m in messages"
@@ -191,7 +193,21 @@ onMounted(() => list().catch((e) => (error.value = errorText(e))));
               }}
               <span>{{ m.type === "text" ? "" : m.type }}</span>
             </div>
-            <p class="report-text">{{ m.content }}</p>
+            <p class="report-text">
+              <template
+                v-for="(part, i) in m.content.split(
+                  /(\/api\/v1\/announcements\/\d+\/pdf)/,
+                )"
+                :key="i"
+                ><a
+                  v-if="i % 2 && m.role === 'assistant'"
+                  :href="part"
+                  target="_blank"
+                  rel="noopener"
+                  >查看原文 ↗</a
+                ><template v-else>{{ part }}</template></template
+              >
+            </p>
             <div v-if="m.missingParameters.length" class="small muted">
               待补充：{{ m.missingParameters.join("、") }}
             </div>
