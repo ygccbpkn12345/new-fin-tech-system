@@ -173,6 +173,9 @@ function time(value?: string | null) {
           :to="{ path: '/news', query: { code: profile.code } }"
           >新闻与行业政策 →</RouterLink
         >
+        <RouterLink class="finance-link" :to="'/chain/' + profile.code"
+          >上下游与供应链 →</RouterLink
+        >
         <div class="lead">
           <strong>主营业务</strong>
           <p>{{ profile.business }}</p>

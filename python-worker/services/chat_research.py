@@ -11,12 +11,14 @@ import pymysql
 
 from services.analysis_market import connection
 from services.news_context import chat_news
+from services.chain_context import chat_chain
 
 TOPICS = {
     "行情中心": r"行情|股价|价格|收盘|开盘|涨跌|成交量|最高价|最低价|多少钱|现价|报价|涨了|跌了|走势|K线|实时|盘中|交易日|涨幅|跌幅",
     "财务中心": r"财报|报表|业绩|中报|EPS|财务|营收|营业收入|利润|资产|负债|现金流|年报|季报|半年报|季度|毛利率|净利率|ROE|ROA|每股收益|盈利",
     "公司研究": r"主营|基本面|基本信息|是做啥|业务|公司研究|做什么|干什么|行业|公司资料|公司信息|公司简介|介绍|上市时间|成立时间|上市日期|公司概况",
     "新闻与政策": r"新闻|政策|资讯|快讯|要闻|舆情|新规",
+    "产业链研究": r"产业链|供应链|上游|下游|供应商|供货商|客户",
     "公告中心": r"公告|重大事项|披露|PDF|原文|股东会|减持|增持|分红|回购|重组",
 }
 CODE = re.compile(r"(?<!\d)\d{6}(?!\d)")
@@ -219,7 +221,7 @@ def notices(cur, code, text):
     )
 
 
-READERS = dict(zip(TOPICS, [quote, finance, profile, chat_news, notices]))
+READERS = dict(zip(TOPICS, [quote, finance, profile, chat_news, chat_chain, notices]))
 
 
 def market_summary(cur):
@@ -318,7 +320,7 @@ def lookup(text, history):
                 for pattern in TOPICS.values():
                     remainder = re.sub(pattern, "", remainder, flags=re.I)
                 remainder = re.sub(
-                    r"哪些|相关|近期|股票|个股|标的|结合|根据|基于|从|上述|上面|该股|该|这只股票|这只|银行股|能力|评估|评价|如何看待|怎么看|比较|对比|说明什么|进行|详细|具体|综合|一下子|可以|再|请你|帮我|请问|查询|查看|一下|最新|最近|目前|今天|现在|去年|今年|上次|公司|这家|这个|多少|如何|怎么样|情况|表现|数据|分析|解读|同比|增长|为什么|看看|给我|还有|近|交易|第|[一二三四年月日天个它他她那呢的了吗呀啊是有和再看说]",
+                    r"谁|主要|分别|伙伴|哪些|相关|近期|股票|个股|标的|结合|根据|基于|从|上述|上面|该股|该|这只股票|这只|银行股|能力|评估|评价|如何看待|怎么看|比较|对比|说明什么|进行|详细|具体|综合|一下子|可以|再|请你|帮我|请问|查询|查看|一下|最新|最近|目前|今天|现在|去年|今年|上次|公司|这家|这个|多少|如何|怎么样|情况|表现|数据|分析|解读|同比|增长|为什么|看看|给我|还有|近|交易|第|[一二三四年月日天个它他她那呢的了吗呀啊是有和再看说]",
                     "",
                     remainder,
                 )

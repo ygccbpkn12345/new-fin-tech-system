@@ -16,6 +16,7 @@ test("stock links retain each report period and leave the model reply intact", (
       "/company/000001",
       "/announcements?q=000001",
       "/news?code=000001",
+      "/chain/000001",
     ],
   );
   assert.equal(result[1].links[1].to, "/finance/600519");

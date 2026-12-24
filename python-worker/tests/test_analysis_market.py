@@ -120,6 +120,7 @@ def test_mysql_research_never_loads_csv(cursor, tmp_path, monkeypatch):
         [],
         [],
         [],
+        [],
     ]
     cursor.fetchone.side_effect = [
         (date(2026, 9, 30), date(2026, 10, 25), "CNY", '{"revenue":300000000}'),

@@ -88,7 +88,7 @@ def test_followup_analysis_then_mysql_task(cur):
 
     stock = [("000001", "平安银行")]
     bars = [(date(2026, 1, 5), 11, 13, 10, 12, 800)]
-    cur.fetchall.side_effect = [stock, bars, [], stock, bars, [], [], [], [], [], [], stock]
+    cur.fetchall.side_effect = [stock, bars, [], stock, bars, [], [], [], [], [], [], [], stock]
     cur.fetchone.side_effect = [None, None, ("银行",), (date(2026, 1, 5),)]
     start = MagicMock(return_value="test-task")
     model = MagicMock()

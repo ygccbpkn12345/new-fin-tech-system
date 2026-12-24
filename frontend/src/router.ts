@@ -4,6 +4,11 @@ export default createRouter({
   history: createWebHistory(),
   routes: [
     {
+      path: "/chain/:code?",
+      meta: { title: "产业链研究" },
+      component: () => import("./views/ChainView.vue"),
+    },
+    {
       path: "/news",
       meta: { title: "新闻与政策" },
       component: () => import("./views/NewsView.vue"),

@@ -128,6 +128,7 @@ def local_report(llm, root, state, field):
                     None,
                     [
                         market.get("profile"),
+                        market.get("chain"),
                         *[
                             line
                             for line in market.get("news", "").splitlines()

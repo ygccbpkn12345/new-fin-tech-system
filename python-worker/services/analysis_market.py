@@ -87,6 +87,8 @@ def research_snapshot(code, day):
         cur.execute("SELECT sector FROM company_profile WHERE code=%s", (code,))
         sector = (cur.fetchone() or (None,))[0]
         market["news"] = headlines(cur, day, code, sector)
+        from services.chain_context import relationships
+        market["chain"]=relationships(cur,code,day)
     return market
 
 

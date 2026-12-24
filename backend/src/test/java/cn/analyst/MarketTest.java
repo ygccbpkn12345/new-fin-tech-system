@@ -172,4 +172,29 @@ class MarketTest {
       .perform(get("/api/v1/news").param("code", "bad"))
       .andExpect(status().isUnprocessableEntity());
   }
+
+  @Test
+  void chainReversesDirectionAndPreservesReporter() throws Exception {
+    db.update(
+      "INSERT INTO market_stock(code,exchange_code,stock_name,pinyin,initials,active) VALUES ('300393','SZ','甲','JIA','J',TRUE),('300750','SZ','乙','YI','Y',TRUE)"
+    );
+    db.update(
+      "INSERT INTO chain_report VALUES ('300393',2025,'123456','2026-03-01','https://money.finance.sina.com.cn/',CURRENT_TIMESTAMP,'READY',0)"
+    );
+    db.update(
+      "INSERT INTO chain_edge VALUES ('300393',2025,'customer',1,'乙','300750',15.23)"
+    );
+    mvc
+      .perform(get("/api/v1/chain").param("q", "乙"))
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.data.stats.relations").value(1));
+    mvc
+      .perform(get("/api/v1/chain/300393"))
+      .andExpect(jsonPath("$.data.edges[0].direction").value("down"));
+    mvc
+      .perform(get("/api/v1/chain/300750"))
+      .andExpect(jsonPath("$.data.edges[0].direction").value("up"))
+      .andExpect(jsonPath("$.data.edges[0].reporter").value("甲"))
+      .andExpect(jsonPath("$.data.edges[0].share").value(15.23));
+  }
 }

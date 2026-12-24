@@ -11,7 +11,7 @@ export function researchSections(content, role) {
   const facts = content.split("【模型解读】", 1)[0];
   const headings = Array.from(
     facts.matchAll(
-      /^([^\r\n]{1,64}（(\d{6})）)\r?\n\r?\n(?=【(?:行情中心|财务中心|公司研究|公告中心|新闻与政策)】)/gm,
+      /^([^\r\n]{1,64}（(\d{6})）)\r?\n\r?\n(?=【(?:行情中心|财务中心|公司研究|公告中心|新闻与政策|产业链研究)】)/gm,
     ),
   );
   if (!headings.length || headings[0].index !== 0) return plain;
@@ -34,6 +34,7 @@ export function researchSections(content, role) {
         { label: "公司研究", to: "/company/" + code },
         { label: "公告中心", to: "/announcements?q=" + code },
         { label: "新闻与政策", to: "/news?code=" + code },
+        { label: "产业链研究", to: "/chain/" + code },
       ],
     };
   });

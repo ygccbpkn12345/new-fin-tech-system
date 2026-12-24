@@ -96,6 +96,14 @@ public class MarketSchedule {
     launch("services.news_sync");
   }
 
+  @Scheduled(
+    initialDelayString = "${chain.sync.delay-ms:210000}",
+    fixedDelayString = "${chain.sync.interval-ms:3600000}"
+  )
+  public void supplyChain() {
+    launch("services.chain_sync");
+  }
+
   private synchronized void launch(String module) {
     var current = active.get(module);
     if (current != null && current.isAlive()) return;
