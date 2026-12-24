@@ -168,6 +168,11 @@ function time(value?: string | null) {
           :to="{ path: '/announcements', query: { q: profile.code } }"
           >公司公告与重大事项 →</RouterLink
         >
+        <RouterLink
+          class="finance-link"
+          :to="{ path: '/news', query: { code: profile.code } }"
+          >新闻与行业政策 →</RouterLink
+        >
         <div class="lead">
           <strong>主营业务</strong>
           <p>{{ profile.business }}</p>

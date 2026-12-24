@@ -148,4 +148,28 @@ class MarketTest {
       .andExpect(content().bytes(pdf));
     mvc.perform(get(path + "/123457/pdf")).andExpect(status().isNotFound());
   }
+
+  @Test
+  void newsFiltersAndRelations() throws Exception {
+    db.update(
+      "INSERT INTO news_item VALUES (REPEAT('a',64),REPEAT('b',64),'行业新规','摘要','中国政府网','https://www.gov.cn/','政策','2026-03-10 12:10:00')"
+    );
+    db.update("INSERT INTO news_link VALUES (REPEAT('a',64),'银行')");
+    mvc
+      .perform(
+        get("/api/v1/news")
+          .param("q", "新规")
+          .param("kind", "政策")
+          .param("end", "2026-03-10")
+          .param("sector", "银行")
+      )
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.data.items[0].sectors[0]").value("银行"));
+    mvc
+      .perform(get("/api/v1/news").param("kind", "行业"))
+      .andExpect(jsonPath("$.data.total").value(0));
+    mvc
+      .perform(get("/api/v1/news").param("code", "bad"))
+      .andExpect(status().isUnprocessableEntity());
+  }
 }

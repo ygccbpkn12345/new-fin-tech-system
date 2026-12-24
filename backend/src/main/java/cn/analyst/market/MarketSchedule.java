@@ -88,6 +88,14 @@ public class MarketSchedule {
     launch("services.announcement_sync");
   }
 
+  @Scheduled(
+    initialDelayString = "${news.sync.delay-ms:90000}",
+    fixedDelayString = "${news.sync.interval-ms:900000}"
+  )
+  public void news() {
+    launch("services.news_sync");
+  }
+
   private synchronized void launch(String module) {
     var current = active.get(module);
     if (current != null && current.isAlive()) return;

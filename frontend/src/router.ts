@@ -4,6 +4,11 @@ export default createRouter({
   history: createWebHistory(),
   routes: [
     {
+      path: "/news",
+      meta: { title: "新闻与政策" },
+      component: () => import("./views/NewsView.vue"),
+    },
+    {
       path: "/announcements",
       meta: { title: "公告中心" },
       component: () => import("./views/AnnouncementsView.vue"),

@@ -116,14 +116,26 @@ def test_mysql_research_never_loads_csv(cursor, tmp_path, monkeypatch):
     cursor.fetchall.side_effect = [
         cursor.fetchall.return_value,
         [(date(2026, 12, 1), "股东会决议")],
+        [(date(2026, 12, 3), "测试来源", "公司新闻样例")],
+        [],
+        [],
+        [],
     ]
     cursor.fetchone.side_effect = [
         (date(2026, 9, 30), date(2026, 10, 25), "CNY", '{"revenue":300000000}'),
         ("中兴通讯", "通信", "设备", "通信设备研发"),
+        ("通信",),
     ]
     market = analysis_market.research_snapshot(CODE, DAY)
     assert "notice_date<=%s" in cursor.execute.call_args_list[1].args[0]
-    assert "published<=%s" in cursor.execute.call_args.args[0]
+    calls = cursor.execute.call_args_list
+    assert any(
+        "FROM announcement" in call.args[0] and "published<=%s" in call.args[0] for call in calls
+    )
+    news = [call for call in calls if "FROM news_item" in call.args[0]]
+    assert news and all(
+        "published<DATE_ADD" in call.args[0] and call.args[1][0] == DAY for call in news
+    )
     state = dict(mysql_snapshot=market, symbol=CODE, trade_date=DAY)
     model = MagicMock()
     model.invoke.return_value.content = "建议决策：观望，置信度：0.7，依据：资料。"
@@ -133,6 +145,8 @@ def test_mysql_research_never_loads_csv(cursor, tmp_path, monkeypatch):
         ("news_report", "股东会决议"),
     ]:
         assert token in local_report(model, tmp_path, state, role)
+    assert "公司新闻样例" in local_report(model, tmp_path, state, "news_report")
+    market["news"] = ""
     market["announcements"] = ""
-    assert "新闻未接入" in local_report(model, tmp_path, state, "news_report")
+    assert "无匹配新闻" in local_report(model, tmp_path, state, "news_report")
     assert "MA20 10.50" in analysis_market.indicators(list(range(1, 21)))

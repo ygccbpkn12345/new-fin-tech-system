@@ -312,8 +312,8 @@ def map_final_state_to_frontend(
                 "name": meta["name"],
                 "role": meta["role"],
                 "dataSource": (
-                    {"company": "MySQL 财务报表", "industry": "MySQL 公司研究",
-                     "news": "MySQL 公告（无新闻源）"}.get(meta["id"], "MySQL 不复权日线")
+                    {"company": "MySQL 财务报表", "industry": "MySQL 公司研究与行业资讯",
+                     "news": "MySQL 新闻、政策与公告"}.get(meta["id"], "MySQL 不复权日线")
                     if final_state.get("mysql_snapshot")
                     else meta["dataSource"]
                 ),

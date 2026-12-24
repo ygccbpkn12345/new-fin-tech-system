@@ -10,11 +10,13 @@ import re
 import pymysql
 
 from services.analysis_market import connection
+from services.news_context import chat_news
 
 TOPICS = {
     "行情中心": r"行情|股价|价格|收盘|开盘|涨跌|成交量|最高价|最低价|多少钱|现价|报价|涨了|跌了|走势|K线|实时|盘中|交易日|涨幅|跌幅",
     "财务中心": r"财报|报表|业绩|中报|EPS|财务|营收|营业收入|利润|资产|负债|现金流|年报|季报|半年报|季度|毛利率|净利率|ROE|ROA|每股收益|盈利",
     "公司研究": r"主营|基本面|基本信息|是做啥|业务|公司研究|做什么|干什么|行业|公司资料|公司信息|公司简介|介绍|上市时间|成立时间|上市日期|公司概况",
+    "新闻与政策": r"新闻|政策|资讯|快讯|要闻|舆情|新规",
     "公告中心": r"公告|重大事项|披露|PDF|原文|股东会|减持|增持|分红|回购|重组",
 }
 CODE = re.compile(r"(?<!\d)\d{6}(?!\d)")
@@ -217,7 +219,7 @@ def notices(cur, code, text):
     )
 
 
-READERS = dict(zip(TOPICS, [quote, finance, profile, notices]))
+READERS = dict(zip(TOPICS, [quote, finance, profile, chat_news, notices]))
 
 
 def market_summary(cur):
@@ -273,6 +275,12 @@ def lookup(text, history):
     if re.search("什么是|怎么算|什么意思|是什么意思|如何计算", text) and not CODE.search(text):
         return None
     kinds = topics(text)
+    if (
+        re.search("行业新闻|行业政策", text)
+        and "公司研究" in kinds
+        and not re.search("主营|公司研究|业务", text)
+    ):
+        kinds.remove("公司研究")
     if not kinds and re.search("分析|综合解读", text) and not re.search("推荐|买入|卖出", text):
         kinds = list(TOPICS)
     previous = [m.content for m in history[-10:] if m.role == "user"]
@@ -293,6 +301,8 @@ def lookup(text, history):
         return None
     try:
         with connection() as db, db.cursor() as cur:
+            if "新闻与政策" in kinds and re.search("全市场|全国", text) and not CODE.search(text):
+                return "【新闻与政策】\n" + chat_news(cur, None, text)
             if re.search("全市场|大盘|A股整体|市场整体|涨跌家数", text, re.I) and not CODE.search(
                 text
             ):
@@ -308,7 +318,7 @@ def lookup(text, history):
                 for pattern in TOPICS.values():
                     remainder = re.sub(pattern, "", remainder, flags=re.I)
                 remainder = re.sub(
-                    r"股票|个股|标的|结合|根据|基于|从|上述|上面|该股|该|这只股票|这只|银行股|能力|评估|评价|如何看待|怎么看|比较|对比|说明什么|进行|详细|具体|综合|一下子|可以|再|请你|帮我|请问|查询|查看|一下|最新|最近|目前|今天|现在|去年|今年|上次|公司|这家|这个|多少|如何|怎么样|情况|表现|数据|分析|解读|同比|增长|为什么|看看|给我|还有|近|交易|第|[一二三四年月日天个它他她那呢的了吗呀啊是有和再看说]",
+                    r"哪些|相关|近期|股票|个股|标的|结合|根据|基于|从|上述|上面|该股|该|这只股票|这只|银行股|能力|评估|评价|如何看待|怎么看|比较|对比|说明什么|进行|详细|具体|综合|一下子|可以|再|请你|帮我|请问|查询|查看|一下|最新|最近|目前|今天|现在|去年|今年|上次|公司|这家|这个|多少|如何|怎么样|情况|表现|数据|分析|解读|同比|增长|为什么|看看|给我|还有|近|交易|第|[一二三四年月日天个它他她那呢的了吗呀啊是有和再看说]",
                     "",
                     remainder,
                 )
@@ -320,6 +330,8 @@ def lookup(text, history):
                         inherited = True
                     elif "请提供股票" not in last:
                         stocks = symbols(cur, previous[-1])
+            if not stocks and "新闻与政策" in kinds:
+                return "【新闻与政策】\n" + chat_news(cur, None, text)
             if not stocks:
                 return (
                     "请提供股票全称或六位代码，例如“平安银行最近的收盘价”。"

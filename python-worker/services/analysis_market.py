@@ -82,6 +82,11 @@ def research_snapshot(code, day):
             (code, day, day),
         )
         market["announcements"] = "；".join(f"{d} {title[:100]}" for d, title in cur.fetchall())
+        from services.news_context import headlines
+
+        cur.execute("SELECT sector FROM company_profile WHERE code=%s", (code,))
+        sector = (cur.fetchone() or (None,))[0]
+        market["news"] = headlines(cur, day, code, sector)
     return market
 
 
