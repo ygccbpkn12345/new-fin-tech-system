@@ -29,7 +29,9 @@ Java 的 JSON 资源表以 `(id, kind)` 标识记录，主任务、报告、反�
 
 ## Windows 启动
 
-从本目录打开三个 PowerShell 终端，各运行一条：
+本机已配置独立 MySQL 和运行依赖后，双击根目录的 `start.cmd` 即可启动并打开首页。使用 `.\start.cmd -NoBrowser` 可跳过打开浏览器。脚本复用健康服务，后台日志见 `.runtime/start-*.out` 和 `.runtime/start-*.err`。默认沿用 Worker 的模型开关，未设置时为模拟分析。
+
+如需分别启动，从本目录打开三个 PowerShell 终端，各运行一条：
 
 ```powershell
 .\scripts\start.ps1 -Service worker

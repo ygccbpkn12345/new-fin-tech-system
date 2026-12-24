@@ -2,7 +2,7 @@
 import { ref, onMounted } from "vue";
 import { ElMessageBox, ElMessage } from "element-plus";
 import { api, key, errorText } from "../api";
-import { mergeMessages } from "../lib/chatState.mjs";
+import { mergeMessages, researchSections } from "../lib/chatState.mjs";
 import type { Conversation, Message } from "../types";
 const conversations = ref<Conversation[]>([]),
   current = ref<Conversation>(),
@@ -193,21 +193,40 @@ onMounted(() => list().catch((e) => (error.value = errorText(e))));
               }}
               <span>{{ m.type === "text" ? "" : m.type }}</span>
             </div>
-            <p class="report-text">
-              <template
-                v-for="(part, i) in m.content.split(
-                  /(\/api\/v1\/announcements\/\d+\/pdf)/,
-                )"
-                :key="i"
-                ><a
-                  v-if="i % 2 && m.role === 'assistant'"
-                  :href="part"
-                  target="_blank"
-                  rel="noopener"
-                  >查看原文 ↗</a
-                ><template v-else>{{ part }}</template></template
-              >
-            </p>
+            <template
+              v-for="(section, index) in researchSections(m.content, m.role)"
+              :key="index"
+            >
+              <div class="stock-heading" v-if="section.title">
+                <strong>{{ section.title }}</strong>
+                <nav :aria-label="section.title + '相关资料'">
+                  <RouterLink
+                    v-for="link in section.links"
+                    :key="link.to"
+                    :to="link.to"
+                    target="_blank"
+                    rel="noopener"
+                    :title="section.title + ' · ' + link.label"
+                    >{{ link.label }} ↗</RouterLink
+                  >
+                </nav>
+              </div>
+              <p class="report-text">
+                <template
+                  v-for="(part, i) in section.text.split(
+                    /(\/api\/v1\/announcements\/\d+\/pdf)/,
+                  )"
+                  :key="i"
+                  ><a
+                    v-if="i % 2 && m.role === 'assistant'"
+                    :href="part"
+                    target="_blank"
+                    rel="noopener"
+                    >查看原文 ↗</a
+                  ><template v-else>{{ part }}</template></template
+                >
+              </p>
+            </template>
             <div v-if="m.missingParameters.length" class="small muted">
               待补充：{{ m.missingParameters.join("、") }}
             </div>
@@ -274,3 +293,30 @@ onMounted(() => list().catch((e) => (error.value = errorText(e))));
     </div>
   </div>
 </template>
+
+<style scoped>
+.stock-heading {
+  margin: 12px 0;
+  color: #153b34;
+}
+.stock-heading nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.stock-heading a {
+  background: white;
+  border: 1px solid #cee0d8;
+  color: #12634e;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 13px;
+  text-decoration: none;
+}
+.stock-heading a:hover,
+.stock-heading a:focus-visible {
+  background: #115846;
+  color: white;
+}
+</style>
