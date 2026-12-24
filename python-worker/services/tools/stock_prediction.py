@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from typing import Any, Callable
 
 from services.chat_models import Action, ToolResult
@@ -20,12 +21,20 @@ class StockPredictionTool:
         validate: Callable[..., str] | None = None,
     ):
         self._start_task = start_task
-        self._validate = validate or (
-            lambda stock_code, analysis_date: validate_symbol_for_analysis(
-                stock_code,
-                analysis_date,
-            )
-        )
+        self._validate = validate
+
+    def _check(self, stock_code, analysis_date):
+        if self._validate:
+            return self._validate(stock_code, analysis_date)
+        if os.getenv("ANALYST_MYSQL_PROPERTIES"):
+            from services.analysis_market import validate
+            from services.tools.http_tool import ToolExecutionError
+
+            try:
+                return validate(stock_code, analysis_date)
+            except ValueError as exc:
+                raise ToolExecutionError("请输入有效的股票代码和交易日期") from exc
+        return validate_symbol_for_analysis(stock_code, analysis_date)
 
     def missing_parameters(self, arguments: dict[str, Any]) -> list[str]:
         return missing_parameters(self.required_parameters, arguments)
@@ -33,15 +42,14 @@ class StockPredictionTool:
     def execute(self, arguments: dict[str, Any], context: ToolContext | None) -> ToolResult:
         stock_code = normalize_symbol(str(arguments["stockCode"]))
         analysis_date = str(arguments["analysisDate"]).strip()
-        self._validate(stock_code, analysis_date)
+        self._check(stock_code, analysis_date)
         background_tasks = context.background_tasks if context is not None else None
         task_id = self._start_task(stock_code, analysis_date, background_tasks)
         return ToolResult(
             tool=self.name,
             status="running",
             summary=(
-                f"{stock_code} 在 {analysis_date} 的预测任务已启动，"
-                "正在运行多分析师决策流程。"
+                f"{stock_code} 在 {analysis_date} 的预测任务已启动，正在运行多分析师决策流程。"
             ),
             data={
                 "taskId": task_id,

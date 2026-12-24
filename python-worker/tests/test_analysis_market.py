@@ -107,3 +107,32 @@ def test_guard_against_missing_reason_and_hallucinated_session():
     outcome = "2026-12-22 变化 -1.38%"
     assert "2026-12-23" not in checked_reflection("2026-12-23 变化 -1.38%", outcome)
     assert checked_reflection(outcome, outcome) == outcome
+
+
+def test_mysql_research_never_loads_csv(cursor, tmp_path, monkeypatch):
+    from services import local_evidence
+
+    monkeypatch.setattr(local_evidence, "evidence", lambda *_: pytest.fail("CSV fallback"))
+    cursor.fetchall.side_effect = [
+        cursor.fetchall.return_value,
+        [(date(2026, 12, 1), "股东会决议")],
+    ]
+    cursor.fetchone.side_effect = [
+        (date(2026, 9, 30), date(2026, 10, 25), "CNY", '{"revenue":300000000}'),
+        ("中兴通讯", "通信", "设备", "通信设备研发"),
+    ]
+    market = analysis_market.research_snapshot(CODE, DAY)
+    assert "notice_date<=%s" in cursor.execute.call_args_list[1].args[0]
+    assert "published<=%s" in cursor.execute.call_args.args[0]
+    state = dict(mysql_snapshot=market, symbol=CODE, trade_date=DAY)
+    model = MagicMock()
+    model.invoke.return_value.content = "建议决策：观望，置信度：0.7，依据：资料。"
+    for role, token in [
+        ("industry_report", "通信设备研发"),
+        ("fundamentals_report", "营业收入 3.00亿"),
+        ("news_report", "股东会决议"),
+    ]:
+        assert token in local_report(model, tmp_path, state, role)
+    market["announcements"] = ""
+    assert "新闻未接入" in local_report(model, tmp_path, state, "news_report")
+    assert "MA20 10.50" in analysis_market.indicators(list(range(1, 21)))

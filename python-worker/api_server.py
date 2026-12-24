@@ -720,7 +720,7 @@ def _start_analysis_from_chat(
     analysis_date: str,
     background_tasks: BackgroundTasks | None = None,
 ) -> str:
-    created = create_analysis_task(stock_code, analysis_date, background_tasks)
+    created = create_analysis_task(stock_code, analysis_date, background_tasks, data_source="mysql" if os.getenv("ANALYST_MYSQL_PROPERTIES") else None)
     return created["taskId"]
 
 

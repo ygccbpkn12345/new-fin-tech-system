@@ -10,7 +10,7 @@ import pymysql
 def connection():
     path = os.getenv("ANALYST_MYSQL_PROPERTIES")
     if not path:
-        raise ValueError("未启用 MySQL 行情，请使用本地 Qwen 启动脚本")
+        raise ValueError("未启用 MySQL 行情，请检查新项目数据库配置")
     settings = dict(
         line.split("=", 1)
         for line in Path(path).read_text(encoding="utf-8-sig").splitlines()
@@ -34,6 +34,55 @@ def connection():
 def validate(code, day):
     if not re.fullmatch("[0-9]{6}", code) or date.fromisoformat(day).isoformat() != day:
         raise ValueError("股票代码或日期无效")
+
+
+def indicators(closes):
+    values = []
+    for n in (5, 10, 20):
+        if len(closes) >= n:
+            values.append(f"MA{n} {sum(closes[-n:]) / n:.2f} 元")
+    if len(closes) >= 15:
+        changes = [b - a for a, b in zip(closes[-15:], closes[-14:])]
+        total = sum(abs(x) for x in changes)
+        if total:
+            values.append(f"RSI14（简单平均） {100 * sum(max(x, 0) for x in changes) / total:.2f}")
+    return "，".join(values)
+
+
+def research_snapshot(code, day):
+    from services.chat_research import format_finance
+
+    market = snapshot(code, day)
+    with connection() as db, db.cursor() as cur:
+        cur.execute(
+            """SELECT report_date,notice_date,currency,metrics FROM financial_report
+            WHERE code=%s AND report_date<=%s AND notice_date<=%s
+            AND (revised_date IS NULL OR revised_date<=%s)
+            ORDER BY report_date DESC LIMIT 1""",
+            (code, day, day, day),
+        )
+        row = cur.fetchone()
+        market["financials"] = format_finance(row) if row else ""
+        cur.execute(
+            """SELECT company_name,industry,segment,main_business FROM company_profile
+            WHERE code=%s AND (listed IS NULL OR listed<=%s)""",
+            (code, day),
+        )
+        company = cur.fetchone()
+        if company:
+            name, industry, segment, business = company
+            market["industry"] = segment or industry
+            market["profile"] = (
+                f"当前公司档案（非历史快照，仅作背景）：{name}，{industry}/{segment}，主营业务：{business[:450]}"
+            )
+        cur.execute(
+            """SELECT published,title FROM announcement WHERE code=%s
+            AND published<=%s AND published>=DATE_SUB(%s, INTERVAL 90 DAY)
+            ORDER BY published DESC,notice_id DESC LIMIT 5""",
+            (code, day, day),
+        )
+        market["announcements"] = "；".join(f"{d} {title[:100]}" for d, title in cur.fetchall())
+    return market
 
 
 def snapshot(code, day):

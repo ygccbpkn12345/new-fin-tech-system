@@ -81,3 +81,26 @@ def test_preserves_evidence_when_provider_unavailable(cur):
     agent = ChatOrchestrator([], model_factory=lambda: model)
     result = agent.handle(None, "分析平安银行最新行情").messages[0].content
     assert "模型暂不可用" in result and "收盘 12.00" in result
+
+
+def test_followup_analysis_then_mysql_task(cur):
+    from services.tools.stock_prediction import StockPredictionTool
+
+    stock = [("000001", "平安银行")]
+    bars = [(date(2026, 1, 5), 11, 13, 10, 12, 800)]
+    cur.fetchall.side_effect = [stock, bars, [], stock, bars, [], [], stock]
+    cur.fetchone.side_effect = [None, None, (date(2026, 1, 5),)]
+    start = MagicMock(return_value="test-task")
+    model = MagicMock()
+    model.invoke.return_value = SimpleNamespace(content="模型观点")
+    agent = ChatOrchestrator([StockPredictionTool(start)], model_factory=lambda: model)
+    first = agent.handle(None, "平安银行最新行情")
+    result = agent.handle(first.conversation_id, "帮我分析一下这个股票")
+    text = result.messages[0].content
+    assert all(
+        label in text
+        for label in ["平安银行", "行情中心", "财务中心", "公司研究", "公告中心", "模型观点"]
+    )
+    start.assert_not_called()
+    agent.handle(first.conversation_id, "启动多分析师分析这只股票")
+    start.assert_called_once_with("000001", "2026-01-05", None)

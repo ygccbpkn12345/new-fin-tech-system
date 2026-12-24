@@ -273,7 +273,7 @@ def _build_stock_info(
     return {
         "code": stock_code if "." in stock_code else symbol,
         "name": market["name"] if market else STOCK_NAMES.get(symbol, symbol),
-        "industry": STOCK_INDUSTRY.get(symbol, "综合"),
+        "industry": market.get("industry", "未收录") if market else STOCK_INDUSTRY.get(symbol, "综合"),
         "currentPrice": round(current_price, 2),
         "change": round(change, 2),
         "changePercent": round(change_percent, 2),
@@ -312,8 +312,9 @@ def map_final_state_to_frontend(
                 "name": meta["name"],
                 "role": meta["role"],
                 "dataSource": (
-                    "MySQL 不复权日线"
-                    if final_state.get("mysql_snapshot") and meta["id"] in ("market", "momentum")
+                    {"company": "MySQL 财务报表", "industry": "MySQL 公司研究",
+                     "news": "MySQL 公告（无新闻源）"}.get(meta["id"], "MySQL 不复权日线")
+                    if final_state.get("mysql_snapshot")
                     else meta["dataSource"]
                 ),
                 "status": "completed" if report.strip() else "pending",
@@ -581,9 +582,9 @@ def run_full_analysis(
     # ================================================================
 
     if data_source == "mysql":
-        from services.analysis_market import snapshot
+        from services.analysis_market import research_snapshot
         symbol = stock_code
-        config["mysql_snapshot"] = snapshot(symbol, analysis_date)
+        config["mysql_snapshot"] = research_snapshot(symbol, analysis_date)
         config["data_source"] = "mysql"
         config["data_cache"] = str(Path(config["data_cache"]) / "mysql" / analysis_date / (task_id or "single"))
     else:

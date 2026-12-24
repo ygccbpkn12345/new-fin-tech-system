@@ -10,7 +10,7 @@ from typing import Any, Callable, Iterable
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from services.chat_research import lookup
+from services.chat_research import lookup, prediction_arguments
 from services.chat_models import Action, ChatMessage, ToolResult
 from services.chat_router import (
     GENERAL_CHAT,
@@ -149,6 +149,13 @@ class ChatOrchestrator:
         model: Any,
         context: ToolContext,
     ) -> list[ChatMessage]:
+        if any(t.name == STOCK_PREDICTION for t in self._available_tools.snapshot()):
+            try:
+                arguments = prediction_arguments(text, session.messages)
+            except ValueError:
+                return [self._tool_error(session, STOCK_PREDICTION, "请检查分析日期及 MySQL 配置。")]
+            if arguments is not None:
+                return self._run_tool(session, self._available_tools.get(STOCK_PREDICTION), arguments, context, allow_confirmation=False)
         route = router.route(text, session.messages)
         if route.tool == GENERAL_CHAT:
             return [self._general_reply(model, session.messages, text)]

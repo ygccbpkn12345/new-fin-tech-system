@@ -187,11 +187,7 @@ async function start(fresh = false) {
 onMounted(async () => {
   if (typeof route.query.id === "string") await load(route.query.id);
   else {
-    try {
-      form.dataSource = (await api.settings()).dataConfig.dataSource;
-    } catch (e) {
-      error.value = errorText(e);
-    }
+    form.dataSource = "mysql";
     await changeSource();
   }
 });
@@ -253,7 +249,7 @@ function percent(v: number | null | undefined) {
             v-model="form.dataSource"
             @change="changeSource"
             style="width: 155px"
-            ><el-option label="MySQL 日线" value="mysql" /><el-option
+            ><el-option label="MySQL 行情与研究资料" value="mysql" /><el-option
               label="本地资料"
               value="local_file" /><el-option
               label="BaoStock"

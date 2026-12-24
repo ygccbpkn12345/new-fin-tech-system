@@ -56,7 +56,10 @@ def java_call(path: str, payload: dict) -> dict:
         raise ToolExecutionError('无法确认Java工具操作状态，请先查询任务，不要重复执行') from exc
 
 def java_start_analysis(stock_code, analysis_date, background_tasks=None):
-    return java_call('/analyses', {'stockCode':stock_code, 'analysisDate':analysis_date})['analysisId']
+    payload = {'stockCode':stock_code, 'analysisDate':analysis_date}
+    if os.getenv('ANALYST_MYSQL_PROPERTIES'):
+        payload['dataSource'] = 'mysql'
+    return java_call('/analyses', payload)['analysisId']
 
 class JavaCrawlerProxy:
     def fetch(self, arguments):
@@ -88,7 +91,7 @@ server._local_tools['market_data_crawler']._crawler = JavaCrawlerProxy()
 @app.get('/internal/health')
 def internal_health():
     real = os.getenv('BACKEND_USE_REAL_MODEL', '').lower() in {'true','yes','1','on'}
-    return {'instanceId': INSTANCE_ID, 'analysisMode': 'model' if real else 'mock'}
+    return {'instanceId': INSTANCE_ID, 'analysisMode': 'model' if real or os.getenv('ANALYST_MYSQL_PROPERTIES') else 'mock'}
 
 @app.get('/internal/tasks/{task_id}')
 def internal_task(task_id: str):

@@ -90,7 +90,7 @@ def quote(cur, code, text):
         args.append(requested)
     count = re.search(r"近(\d{1,2})(?:个交易日|天|日)", text)
     n = min(20, max(1, int(count[1]))) if count else (5 if "走势" in text else 1)
-    cur.execute(sql + " ORDER BY trade_day DESC LIMIT %s", (*args, n + 1))
+    cur.execute(sql + " ORDER BY trade_day DESC LIMIT %s", (*args, max(20, n + 1)))
     rows = cur.fetchall()
     if not rows or (match and rows[0][0] != requested):
         return "没有该交易日的日线记录。"
@@ -101,6 +101,11 @@ def quote(cur, code, text):
         lines.append(
             f"{day} 收盘 {c:.2f}{change}，开 {o:.2f}，高 {h:.2f}，低 {l:.2f}，成交 {v:,} 股"
         )
+    from services.analysis_market import indicators
+
+    technical = indicators([float(row[4]) for row in reversed(rows)])
+    if technical:
+        lines.append(technical)
     if re.search("今天|今日", text) and rows[0][0] != datetime.now(CST).date():
         lines.insert(0, "今日尚无已入库日线，以下为最近交易日记录。")
     return "\n".join(lines)
@@ -124,6 +129,10 @@ def finance(cur, code, text):
     row = cur.fetchone()
     if not row:
         return "未找到对应报告期，未用其他期间替代。"
+    return format_finance(row)
+
+
+def format_finance(row):
     day, notice, currency, raw = row
     m = json.loads(raw)
     lines = [f"报告期 {day}（年初至期末累计，{currency}），披露 {notice or '未知'}"]
@@ -225,6 +234,37 @@ def market_summary(cur):
     return f"【行情中心】{day} 日线（非盘中实时）\n有前收盘价的 {count} 只股票中，上涨 {up} 只，下跌 {down} 只，平盘 {flat} 只。"
 
 
+def prediction_arguments(text, history):
+    """Resolve explicit task requests without inventing a ticker or a trading date."""
+    if (
+        not os.getenv("ANALYST_MYSQL_PROPERTIES")
+        or not re.search("多分析师|启动分析|股票预测|预测股价", text)
+        or re.search("不要|不用|取消|什么是|如何使用", text)
+    ):
+        return None
+    with connection() as db, db.cursor() as cur:
+        matches = symbols(cur, text)
+        if not matches and not CODE.search(text) and re.search("这只|这个股票|该股|它", text):
+            last = next((m.content for m in reversed(history) if m.role == "assistant"), "")
+            codes = re.findall(r"^.*?（([0-9]{6})）$", last.split("【模型解读】")[0], re.M)
+            if len(codes) == 1:
+                matches = symbols(cur, codes[0])
+        args = {}
+        if len(matches) == 1:
+            args["stockCode"] = matches[0][0]
+        explicit = DAY.search(text)
+        if explicit:
+            args["analysisDate"] = date(*map(int, explicit.groups())).isoformat()
+        elif "stockCode" in args and not re.search("昨天|上周|上月|20[0-9]{2}年", text):
+            cur.execute(
+                "SELECT MAX(trade_day) FROM market_daily WHERE code=%s", (args["stockCode"],)
+            )
+            latest = cur.fetchone()[0]
+            if latest:
+                args["analysisDate"] = latest.isoformat()
+        return args
+
+
 def lookup(text, history):
     if not os.getenv("ANALYST_MYSQL_PROPERTIES") or re.search(
         "预测|爬取|抓取|同步行情|更新行情|更新数据|多分析师|启动分析|回测", text
@@ -233,6 +273,8 @@ def lookup(text, history):
     if re.search("什么是|怎么算|什么意思|是什么意思|如何计算", text) and not CODE.search(text):
         return None
     kinds = topics(text)
+    if not kinds and re.search("分析|综合解读", text) and not re.search("推荐|买入|卖出", text):
+        kinds = list(TOPICS)
     previous = [m.content for m in history[-10:] if m.role == "user"]
     inherited = False
     follow = bool(
@@ -266,7 +308,7 @@ def lookup(text, history):
                 for pattern in TOPICS.values():
                     remainder = re.sub(pattern, "", remainder, flags=re.I)
                 remainder = re.sub(
-                    r"结合|根据|基于|从|上述|上面|该股|该|这只股票|这只|银行股|能力|评估|评价|如何看待|怎么看|比较|对比|说明什么|进行|详细|具体|综合|一下子|可以|再|请你|帮我|请问|查询|查看|一下|最新|最近|目前|今天|现在|去年|今年|上次|公司|这家|这个|多少|如何|怎么样|情况|表现|数据|分析|解读|同比|增长|为什么|看看|给我|还有|近|交易|第|[一二三四年月日天个它他她那呢的了吗呀啊是有和再看说]",
+                    r"股票|个股|标的|结合|根据|基于|从|上述|上面|该股|该|这只股票|这只|银行股|能力|评估|评价|如何看待|怎么看|比较|对比|说明什么|进行|详细|具体|综合|一下子|可以|再|请你|帮我|请问|查询|查看|一下|最新|最近|目前|今天|现在|去年|今年|上次|公司|这家|这个|多少|如何|怎么样|情况|表现|数据|分析|解读|同比|增长|为什么|看看|给我|还有|近|交易|第|[一二三四年月日天个它他她那呢的了吗呀啊是有和再看说]",
                     "",
                     remainder,
                 )
